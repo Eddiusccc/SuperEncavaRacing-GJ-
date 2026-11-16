@@ -1,7 +1,4 @@
-using System;
 using System.Collections.Generic;
-using System.Numerics;
-using UnityEditor.EditorTools;
 using UnityEngine;
 using UnityEngine.Splines;
 
@@ -122,6 +119,14 @@ public class SplineRoadBuilder : MonoBehaviour
     [Header("Colisiones")]
     [Tooltip("Genera o actualiza un MeshCollider usando la malla horneada.")]
     [SerializeField] bool generateCollider = true;
+
+    [Header("Empalme (editor)")]
+    [Tooltip("Otro SplineRoadBuilder con el que se une este extremo.")]
+    [SerializeField] SplineRoadBuilder neighbor;
+    [Tooltip("Empalmar por el inicio de este spline (si no, por el final).")]
+    [SerializeField] bool matchMyStart = false;
+    [Tooltip("Empalmar con el inicio del vecino (si no, con su final)")]
+    [SerializeField] bool matchNeighborStart = true;
 
     MeshFilter meshFilter;
     MeshRenderer meshRenderer;

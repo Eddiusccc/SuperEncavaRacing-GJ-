@@ -42,6 +42,7 @@ public class SplineRoadBuilderEditor : Editor
             MessageType.Info);
 
         DrawRailingRange(builder);
+        DrawSeamTools(builder);
     }
 
     /// <summary>
@@ -88,5 +89,81 @@ public class SplineRoadBuilderEditor : Editor
             "Mueve los dos tiradores para que la barandilla cubra solo el tramo del puente.\n" +
             "0 = inicio del spline, 1 = final. Si quieres la barandilla en todo el spline, deja el rango completo.",
             MessageType.None);
+    }
+
+    void DrawSeamTools(SplineRoadBuilder builder)
+    {
+        serializedObject.Update();
+
+        var neighborProp = serializedObject.FindProperty("neighbor");
+        var myStartProp = serializedObject.FindProperty("matchMyStart");
+        var otherStartProp = serializedObject.FindProperty("matchNeighborStart");
+
+        if (neighborProp == null || myStartProp == null || otherStartProp == null) return;
+
+        EditorGUILayout.Space(6f);
+        EditorGUILayout.LabelField("Empalme", EditorStyles.boldLabel);
+        EditorGUILayout.PropertyField(neighborProp);
+        EditorGUILayout.PropertyField(myStartProp, new GUIContent("Usar mi inicio"));
+        EditorGUILayout.PropertyField(otherStartProp, new GUIContent("Usar inicio del vecino"));
+        serializedObject.ApplyModifiedProperties();
+
+        var neighbor = neighborProp.objectReferenceValue as SplineRoadBuilder;
+        if (neighbor == null)
+        {
+            EditorGUILayout.HelpBox("Asigna el SplineRoadBuilder vecino para comparar o empalmar.", MessageType.None);
+            return;
+        }
+        
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            if (GUILayout.Button("Check Seam", GUILayout.Height(28f)))
+            {
+                CheckSeam(builder, neighbor, myStartProp.boolValue, otherStartProp.boolValue);
+            }
+        }
+    }
+
+    static bool Report(string label, float value, float tolerance, string unit)
+    {
+        bool ok = value <= tolerance;
+        string line = $"{label}: {value:F3} {unit} (tolerancia {tolerance})";
+
+        if (ok) Debug.Log("OK  " + line);
+        else    Debug.LogWarning("DIF " + line);
+
+        return ok;
+    }
+    static void CheckSeam(SplineRoadBuilder a, SplineRoadBuilder b, bool aStart, bool bStart)
+    {
+        var ea = a.GetEndInfo(aStart);
+        var eb = b.GetEndInfo(bStart);
+
+        bool ok = true;
+
+        ok &= Report("Distancia entre extremos", Vector3.Distance(ea.position, eb.position), 0.01f, "m");
+        ok &= Report("Diferencia en Y", Mathf.Abs(ea.position.y - eb.position.y), 0.01f, "m");
+        ok &= Report("Ángulo de tangente", Vector3.Angle(ea.tangent, eb.tangent), 1f, "°");
+        ok &= Report("Ángulo de up", Vector3.Angle(ea.up, eb.up), 1f, "°");
+        ok &= Report("Road Width", Mathf.Abs(ea.roadWidth - eb.roadWidth), 0.001f, "m");
+        ok &= Report("Curb Width", Mathf.Abs(ea.curbWidth - eb.curbWidth), 0.001f, "m");
+        ok &= Report("Curb Height", Mathf.Abs(ea.curbHeight - eb.curbHeight), 0.001f, "m");
+        ok &= Report("Bridge Depth", Mathf.Abs(ea.bridgeDepth - eb.bridgeDepth), 0.001f, "m");
+    
+        if (ea.bridge != eb.bridge)
+        {
+            Debug.LogWarning($"DIF Generate Bridge: {ea.bridge} vs {eb.bridge}");
+            ok = false;
+        }
+
+        if (!ea.bankFade || !eb.bankFade)
+        {
+            Debug.LogWarning("DIF Bank Fade: activalo en los dos extremos o el peralte no casará");
+            ok = false;
+        }
+
+        Debug.Log(ok 
+        ? "<b>Seam OK</b>: los dos extremos coinciden."
+        : "<b>Seam con diferencias</b>: revisa las lineas DIF");
     }
 }
