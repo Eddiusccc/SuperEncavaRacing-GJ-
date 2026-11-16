@@ -976,4 +976,75 @@ public class SplineRoadBuilder : MonoBehaviour
 
         return info;
     }
+
+    /// <summary>
+    /// Pega este extremo al extremo del vecino: posición, tangente y rotación
+    /// </summary>
+    /// <param name="other"></param>
+    /// <param name="myStart"></param>
+    /// <param name="otherStart"></param>
+    /// <returns></returns>
+    public bool MatchEndpointTo(SplineRoadBuilder other, bool myStart, bool otherStart)
+    {
+        if (other == null || splineContainer == null || other.splineContainer == null)
+            return false;
+        
+        if (splineIndex < 0 || splineIndex >= splineContainer.Splines.Count) return false;
+        if (other.splineIndex < 0 || other.splineIndex >= other.splineContainer.Splines.Count) return false;
+
+        EndInfo target = other.GetEndInfo(otherStart);
+        
+        Spline mySpline = splineContainer.Splines[splineIndex];
+        int myKnot = myStart ? 0 : mySpline.Count - 1;
+
+        BezierKnot knot = mySpline[myKnot];
+
+        // 1. Posición: mundo -> local de mi contenedor
+        knot.Position = splineContainer.transform.InverseTransformPoint(target.position);
+
+        // 2. Direccion de avance en mi espacio local
+        Vector3 dir = splineContainer.transform.InverseTransformDirection(target.tangent);
+
+        // 3. Conservar la longitud de las tangentes para no deformar la curva
+        float mIn = Mathf.Max(0.01f, ((Vector3)knot.TangentIn).magnitude);
+        float mOut = Mathf.Max(0.01f, ((Vector3)knot.TangentOut).magnitude);
+
+        knot.TangentIn = -dir * mIn;
+        knot.TangentOut = dir * mOut;
+
+        // 4. Rotacion: la del vecino, pasada a mi espacio local
+        Spline otherSpline = other.splineContainer.Splines[other.splineIndex];
+        int otherKnot = otherStart ? 0 : otherSpline.Count - 1;
+
+        Quaternion worldRot = other.splineContainer.transform.rotation * 
+                    (Quaternion)otherSpline[otherKnot].Rotation;
+
+        knot.Rotation = Quaternion.Inverse(splineContainer.transform.rotation) * worldRot;
+    
+        // 5. Guardar
+        mySpline[myKnot] = knot;
+
+        return true;
+    }
+
+    /// <summary>
+    /// Copia ancho, cordillo, puente y peralte del vecino
+    /// NO USADO AUN
+    /// </summary>
+    /// <param name="other"></param>
+    public void CopySurfaceSettingsFrom(SplineRoadBuilder other)
+    {
+        if (other == null) return;
+        
+        roadWidth = other.roadWidth;
+        curbWidth = other.curbWidth;
+        curbHeight = other.curbHeight;
+        bridgeDepth = other.bridgeDepth;
+        generateBridge = other.generateBridge;
+        bankFactor = other.bankFactor;
+        bankFadeAtEnds = other.bankFadeAtEnds;
+        bankFadeDistance = other.bankFadeDistance;
+        roadUvTileSize = other.roadUvTileSize;
+        structureUvTileSize = other.structureUvTileSize;
+    }
 }

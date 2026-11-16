@@ -121,6 +121,32 @@ public class SplineRoadBuilderEditor : Editor
             {
                 CheckSeam(builder, neighbor, myStartProp.boolValue, otherStartProp.boolValue);
             }
+
+            if (GUILayout.Button("Match Endpoint", GUILayout.Height(28f)))
+            {
+                bool copy = EditorUtility.DisplayDialog(
+                    "Match Endpoint",
+                    "¿Copiar también ancho, bordillo, puente y peralte del vecino?",
+                    "Sí, copiar todo",
+                    "No, solo posición");
+
+                Undo.RegisterCompleteObjectUndo(
+                    new Object[] { builder, neighbor, builder.SplineContainer, neighbor.SplineContainer },
+                    "Match Endpoint");
+
+                if (copy) builder.CopySurfaceSettingsFrom(neighbor);
+
+                if (builder.MatchEndpointTo(neighbor, myStartProp.boolValue, otherStartProp.boolValue))
+                {
+                    builder.Bake();
+                    neighbor.Bake();
+
+                    EditorUtility.SetDirty(builder);
+                    EditorUtility.SetDirty(neighbor);
+                    EditorUtility.SetDirty(builder.SplineContainer);
+                    EditorUtility.SetDirty(neighbor.SplineContainer);
+                }
+            }
         }
     }
 
