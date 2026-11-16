@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using UnityEditor.EditorTools;
 using UnityEngine;
 using UnityEngine.Splines;
 
@@ -50,6 +52,11 @@ public class SplineRoadBuilder : MonoBehaviour
     [SerializeField] float roadUvTileSize = 8f;
     [Tooltip("Material del asfalto (URP/Lit).")]
     [SerializeField] Material roadMaterial;
+    [Header("Peralte (banking)")]
+    [Tooltip("Anula el peralte en los extremos para que los empalmes casen.")]
+    [SerializeField] bool bankFadeAtEnds = true;
+    [Tooltip("Metros desde cada extremo donde el peralte baja a 0.")]
+    [SerializeField] float bankFadeDistance = 40f;
 
     [Header("Puente / Estructura")]
     [Tooltip("Activa la losa de puente: laterales y fondo hacia abajo.")]
@@ -212,6 +219,7 @@ public class SplineRoadBuilder : MonoBehaviour
             Debug.LogWarning("SplineRoadBuilder: splineIndex fuera de rango.", this);
             return;
         }
+        bankFadeDistance = Mathf.Max(0f, bankFadeDistance);
 
         // La malla se genera en espacio de mundo: el objeto va en identidad.
         transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
@@ -245,6 +253,9 @@ public class SplineRoadBuilder : MonoBehaviour
         float length = splineContainer.CalculateLength(splineIndex);
         if (length <= 0f) return;
 
+        if (bankFadeAtEnds && bankFadeDistance > length * 0.5f)
+            Debug.LogWarning("SplineRoadBuilder: BakeFade Distance cubre mas de la mitad del spline; el peralte quedará casi anulado.", this);
+
         int sampleCount = Mathf.Clamp(Mathf.CeilToInt(length / sampleStep) + 1, 2, 8192);
 
         // 1) Muestrear el spline.
@@ -269,6 +280,14 @@ public class SplineRoadBuilder : MonoBehaviour
             // Banking.
             float curvature = (i == 0) ? 0f : Vector3.Angle(prevTangent, tangent) / stepDist;
             float bank = curvature * bankFactor;
+
+            if (bankFadeAtEnds && bankFadeDistance > 0.01f)
+            {
+                float edge = Mathf.Min(distance, length - distance);
+                float fadeT = Mathf.Clamp01(edge / bankFadeDistance);
+                fadeT = fadeT * fadeT * (3f - 2f * fadeT); // smoothstep
+                bank *= fadeT;
+            }
             Vector3 rolledUp = (Quaternion.AngleAxis(bank, tangent) * up).normalized;
             Vector3 right = Vector3.Cross(tangent, rolledUp).normalized;
             if (right.sqrMagnitude < 0.0001f) right = Vector3.right;
