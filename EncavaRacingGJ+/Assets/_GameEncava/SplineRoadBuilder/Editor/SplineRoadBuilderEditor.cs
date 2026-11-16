@@ -8,6 +8,7 @@ using UnityEngine;
 [CustomEditor(typeof(SplineRoadBuilder))]
 public class SplineRoadBuilderEditor : Editor
 {
+    
     public override void OnInspectorGUI()
     {
         DrawDefaultInspector();

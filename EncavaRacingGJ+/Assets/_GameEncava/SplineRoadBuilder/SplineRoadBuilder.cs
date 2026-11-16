@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 using UnityEditor.EditorTools;
 using UnityEngine;
 using UnityEngine.Splines;
@@ -126,6 +127,10 @@ public class SplineRoadBuilder : MonoBehaviour
     MeshRenderer meshRenderer;
     Mesh roadMesh;
 
+/*Esto esta raro
+    public SplineContainer SplineContainer => splineContainer;
+    public int SplineIndex => splineIndex;
+*/
     // Datos por muestra del spline.
     struct Sample
     {
@@ -141,6 +146,27 @@ public class SplineRoadBuilder : MonoBehaviour
         public Vector3 rightBottom; // Fondo de la estructura derecha.
         public float distance;
         public float t;
+    }
+
+    /// <summary>
+    ///  Datos de un extremo del spline, en espacio de mundo
+    /// </summary>
+    public struct EndInfo
+    {
+        public Vector3 position;    // centro del asfalto
+        public Vector3 tangent;     // direccion de avance
+        public Vector3 up;
+        public Vector3 right;
+        public Vector3 leftEdge;    // borde izquierdo del asfalto
+        public Vector3 rightEdge;   // borde derecho del asfalto
+        public float roadWidth;
+        public float curbWidth;
+        public float curbHeight;
+        public float bridgeDepth;
+        public bool bridge;
+        public float bankFactor;
+        public bool bankFade;
+        public float bankFadeDistance;
     }
 
     void Reset()
@@ -901,5 +927,48 @@ public class SplineRoadBuilder : MonoBehaviour
         float length = GetLength();
         float t = length > 0f ? Mathf.Clamp01(distance / length) : 0f;
         return ((Vector3)splineContainer.EvaluateTangent(splineIndex, t)).normalized;
+    }
+
+    /// <summary>
+    /// Foto completa de un extremo del spline
+    /// </summary>
+    /// <param name="atStart"></param>
+    /// <returns></returns>
+    public EndInfo GetEndInfo(bool atStart)
+    {
+        var info = new EndInfo
+        {
+            roadWidth = roadWidth,
+            curbWidth = curbWidth,
+            curbHeight = curbHeight,
+            bridgeDepth = bridgeDepth,
+            bridge = generateBridge,
+            bankFactor = bankFactor,
+            bankFade = bankFadeAtEnds,
+            bankFadeDistance = bankFadeDistance
+        };
+
+        if (splineContainer == null) return info;
+        if (splineIndex < 0 || splineIndex >= splineContainer.Splines.Count) return info;
+
+        float t = atStart ? 0f : 1f;
+
+        Vector3 pos = splineContainer.EvaluatePosition(splineIndex, t);
+        Vector3 tangent = ((Vector3)splineContainer.EvaluateTangent(splineIndex, t)).normalized;
+        Vector3 up = ((Vector3)splineContainer.EvaluateUpVector(splineIndex, t)).normalized;
+
+        Vector3 right = Vector3.Cross(tangent, up).normalized;
+        if (right.sqrtMagnitude < 0.0001f) right = Vector3.right;
+
+        float halfWidth = roadWidth * 0.5f;
+
+        info.position = pos;
+        info.tangent = tangent;
+        info.up = up;
+        info.right = right;
+        info.leftEdge = pos - right * halfWidth;
+        info.rightEdge = pos + right * halfWidth;
+
+        return info;
     }
 }
