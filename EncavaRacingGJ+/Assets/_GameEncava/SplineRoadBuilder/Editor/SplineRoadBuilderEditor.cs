@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
@@ -101,20 +102,17 @@ public class SplineRoadBuilderEditor : Editor
 
         if (neighborProp == null || myStartProp == null || otherStartProp == null) return;
 
-        EditorGUILayout.Space(6f);
-        EditorGUILayout.LabelField("Empalme", EditorStyles.boldLabel);
-        EditorGUILayout.PropertyField(neighborProp);
-        EditorGUILayout.PropertyField(myStartProp, new GUIContent("Usar mi inicio"));
-        EditorGUILayout.PropertyField(otherStartProp, new GUIContent("Usar inicio del vecino"));
-        serializedObject.ApplyModifiedProperties();
-
         var neighbor = neighborProp.objectReferenceValue as SplineRoadBuilder;
         if (neighbor == null)
         {
-            EditorGUILayout.HelpBox("Asigna el SplineRoadBuilder vecino para comparar o empalmar.", MessageType.None);
+            EditorGUILayout.HelpBox(
+                "Asigna el SplineRoadBuilder vecino en 'Empalme (editor)' para comparar o empalmar.",
+                MessageType.None);
             return;
         }
-        
+
+        EditorGUILayout.Space(6f);
+
         using (new EditorGUILayout.HorizontalScope())
         {
             if (GUILayout.Button("Check Seam", GUILayout.Height(28f)))
@@ -130,9 +128,11 @@ public class SplineRoadBuilderEditor : Editor
                     "Sí, copiar todo",
                     "No, solo posición");
 
-                Undo.RegisterCompleteObjectUndo(
-                    new Object[] { builder, neighbor, builder.SplineContainer, neighbor.SplineContainer },
-                    "Match Endpoint");
+                var undoObjects = new List<Object> { builder, neighbor };
+                if (builder.SplineContainer != null) undoObjects.Add(builder.SplineContainer);
+                if (neighbor.SplineContainer != null) undoObjects.Add(neighbor.SplineContainer);
+
+                Undo.RegisterCompleteObjectUndo(undoObjects.ToArray(), "Match Endpoint");
 
                 if (copy) builder.CopySurfaceSettingsFrom(neighbor);
 
@@ -143,11 +143,16 @@ public class SplineRoadBuilderEditor : Editor
 
                     EditorUtility.SetDirty(builder);
                     EditorUtility.SetDirty(neighbor);
-                    EditorUtility.SetDirty(builder.SplineContainer);
-                    EditorUtility.SetDirty(neighbor.SplineContainer);
+                    if (builder.SplineContainer != null) EditorUtility.SetDirty(builder.SplineContainer);
+                    if (neighbor.SplineContainer != null) EditorUtility.SetDirty(neighbor.SplineContainer);
                 }
             }
         }
+
+        EditorGUILayout.HelpBox(
+            "Check Seam compara posición, Y, tangente, up, anchos, bordillo, puente y bank fade.\n" +
+            "Match Endpoint pega este extremo al del vecino y re-bakea los dos.",
+            MessageType.None);
     }
 
     static bool Report(string label, float value, float tolerance, string unit)
@@ -164,6 +169,12 @@ public class SplineRoadBuilderEditor : Editor
     {
         var ea = a.GetEndInfo(aStart);
         var eb = b.GetEndInfo(bStart);
+
+        if (ea.tangent.sqrMagnitude < 0.0001f || eb.tangent.sqrMagnitude < 0.0001f)
+        {
+            Debug.LogWarning("Check Seam: algún builder no tiene SplineContainer o el spline no es válido.");
+            return;
+        }
 
         bool ok = true;
 

@@ -132,10 +132,15 @@ public class SplineRoadBuilder : MonoBehaviour
     MeshRenderer meshRenderer;
     Mesh roadMesh;
 
-/*Esto esta raro
+    /// <summary>
+    /// Acceso de solo lectura al contenedor. Lo usan las herramientas de editor
+    /// (Undo, Seam Checker, Match Endpoint) y el futuro SplineJunction.
+    /// </summary>
     public SplineContainer SplineContainer => splineContainer;
+
+    /// <summary>Índice del spline usado dentro del contenedor.</summary>
     public int SplineIndex => splineIndex;
-*/
+
     // Datos por muestra del spline.
     struct Sample
     {
@@ -250,7 +255,6 @@ public class SplineRoadBuilder : MonoBehaviour
             Debug.LogWarning("SplineRoadBuilder: splineIndex fuera de rango.", this);
             return;
         }
-        bankFadeDistance = Mathf.Max(0f, bankFadeDistance);
 
         // La malla se genera en espacio de mundo: el objeto va en identidad.
         transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
@@ -264,6 +268,7 @@ public class SplineRoadBuilder : MonoBehaviour
         bridgeDepth = Mathf.Max(curbHeight, bridgeDepth);
         roadUvTileSize = Mathf.Max(0.25f, roadUvTileSize);
         structureUvTileSize = Mathf.Max(0.25f, structureUvTileSize);
+        bankFadeDistance = Mathf.Max(0f, bankFadeDistance);
         railingHeight = Mathf.Max(0.1f, railingHeight);
         railingPostSpacing = Mathf.Max(0.5f, railingPostSpacing);
         railingPostThickness = Mathf.Max(0.01f, railingPostThickness);
@@ -285,7 +290,7 @@ public class SplineRoadBuilder : MonoBehaviour
         if (length <= 0f) return;
 
         if (bankFadeAtEnds && bankFadeDistance > length * 0.5f)
-            Debug.LogWarning("SplineRoadBuilder: BakeFade Distance cubre mas de la mitad del spline; el peralte quedará casi anulado.", this);
+            Debug.LogWarning("SplineRoadBuilder: Bank Fade Distance cubre más de la mitad del spline; el peralte quedará casi anulado.", this);
 
         int sampleCount = Mathf.Clamp(Mathf.CeilToInt(length / sampleStep) + 1, 2, 8192);
 
@@ -963,7 +968,7 @@ public class SplineRoadBuilder : MonoBehaviour
         Vector3 up = ((Vector3)splineContainer.EvaluateUpVector(splineIndex, t)).normalized;
 
         Vector3 right = Vector3.Cross(tangent, up).normalized;
-        if (right.sqrtMagnitude < 0.0001f) right = Vector3.right;
+        if (right.sqrMagnitude < 0.0001f) right = Vector3.right;
 
         float halfWidth = roadWidth * 0.5f;
 
@@ -997,6 +1002,11 @@ public class SplineRoadBuilder : MonoBehaviour
         Spline mySpline = splineContainer.Splines[splineIndex];
         int myKnot = myStart ? 0 : mySpline.Count - 1;
 
+        // Tangentes libres: si el knot está en Mirrored/Continuous/AutoSmooth,
+        // el spline recalcula la dirección y la rotación al asignarlo, y se pierde
+        // la orientación que copiamos del vecino.
+        mySpline.SetTangentMode(myKnot, TangentMode.Broken);
+
         BezierKnot knot = mySpline[myKnot];
 
         // 1. Posición: mundo -> local de mi contenedor
@@ -1004,6 +1014,8 @@ public class SplineRoadBuilder : MonoBehaviour
 
         // 2. Direccion de avance en mi espacio local
         Vector3 dir = splineContainer.transform.InverseTransformDirection(target.tangent);
+        if (dir.sqrMagnitude < 0.0001f) return false;
+        dir.Normalize();
 
         // 3. Conservar la longitud de las tangentes para no deformar la curva
         float mIn = Mathf.Max(0.01f, ((Vector3)knot.TangentIn).magnitude);
@@ -1028,8 +1040,8 @@ public class SplineRoadBuilder : MonoBehaviour
     }
 
     /// <summary>
-    /// Copia ancho, cordillo, puente y peralte del vecino
-    /// NO USADO AUN
+    /// Copia ancho, bordillo, puente y peralte del vecino.
+    /// Se usa desde el botón Match Endpoint cuando eliges "copiar todo".
     /// </summary>
     /// <param name="other"></param>
     public void CopySurfaceSettingsFrom(SplineRoadBuilder other)
