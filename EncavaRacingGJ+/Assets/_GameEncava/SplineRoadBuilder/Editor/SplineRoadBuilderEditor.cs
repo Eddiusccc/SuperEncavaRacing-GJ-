@@ -167,6 +167,26 @@ public class SplineRoadBuilderEditor : Editor
     }
     static void CheckSeam(SplineRoadBuilder a, SplineRoadBuilder b, bool aStart, bool bStart)
     {
+        if (a.SplineContainer == null || b.SplineContainer == null ||
+            a.SplineIndex < 0 || a.SplineIndex >= a.SplineContainer.Splines.Count ||
+            b.SplineIndex < 0 || b.SplineIndex >= b.SplineContainer.Splines.Count)
+        {
+            Debug.LogWarning("Check Seam: algún builder no tiene SplineContainer o el spline no es válido.");
+            return;
+        }
+
+        var splineA = a.SplineContainer.Splines[a.SplineIndex];
+        var splineB = b.SplineContainer.Splines[b.SplineIndex];
+
+        if (splineA.Closed || splineB.Closed)
+        {
+            Debug.LogWarning(
+                "Check Seam: uno de los splines está cerrado (Closed). " +
+                "Un spline cerrado no tiene extremos (t = 0 y t = 1 son el mismo knot); " +
+                "ábrelo antes de comprobar el empalme.");
+            return;
+        }
+
         var ea = a.GetEndInfo(aStart);
         var eb = b.GetEndInfo(bStart);
 
@@ -176,12 +196,36 @@ public class SplineRoadBuilderEditor : Editor
             return;
         }
 
+        // Mismo extremo (inicio-inicio o final-final): las dos vías avanzan en
+        // sentidos opuestos, así que la tangente debe estar a 180°, no a 0°.
+        bool sameEnd = aStart == bStart;
+        float expectedTangent = sameEnd ? 180f : 0f;
+
+        Debug.Log(
+            $"Check Seam: mi {(aStart ? "inicio" : "final")} con su {(bStart ? "inicio" : "final")} " +
+            $"-> tangente esperada {expectedTangent:F0}°.");
+
         bool ok = true;
 
         ok &= Report("Distancia entre extremos", Vector3.Distance(ea.position, eb.position), 0.01f, "m");
         ok &= Report("Diferencia en Y", Mathf.Abs(ea.position.y - eb.position.y), 0.01f, "m");
-        ok &= Report("Ángulo de tangente", Vector3.Angle(ea.tangent, eb.tangent), 1f, "°");
+
+        float tangentRaw = Vector3.Angle(ea.tangent, eb.tangent);
+        float tangentDiff = Mathf.Abs(tangentRaw - expectedTangent);
+        ok &= Report(
+            $"Ángulo de tangente (crudo {tangentRaw:F1}°, esperado {expectedTangent:F0}°)",
+            tangentDiff, 1f, "°");
+
         ok &= Report("Ángulo de up", Vector3.Angle(ea.up, eb.up), 1f, "°");
+
+        // Bordes: al empalmar el mismo extremo el sentido de avance se invierte,
+        // así que el borde izquierdo de una vía coincide con el derecho de la otra.
+        Vector3 bLeft  = sameEnd ? eb.rightEdge : eb.leftEdge;
+        Vector3 bRight = sameEnd ? eb.leftEdge  : eb.rightEdge;
+
+        ok &= Report("Borde izquierdo", Vector3.Distance(ea.leftEdge, bLeft), 0.02f, "m");
+        ok &= Report("Borde derecho", Vector3.Distance(ea.rightEdge, bRight), 0.02f, "m");
+
         ok &= Report("Road Width", Mathf.Abs(ea.roadWidth - eb.roadWidth), 0.001f, "m");
         ok &= Report("Curb Width", Mathf.Abs(ea.curbWidth - eb.curbWidth), 0.001f, "m");
         ok &= Report("Curb Height", Mathf.Abs(ea.curbHeight - eb.curbHeight), 0.001f, "m");
@@ -195,8 +239,20 @@ public class SplineRoadBuilderEditor : Editor
 
         if (!ea.bankFade || !eb.bankFade)
         {
-            Debug.LogWarning("DIF Bank Fade: activalo en los dos extremos o el peralte no casará");
+            string extra = sameEnd
+                ? " Además, al empalmar el mismo extremo el peralte de una vía se refleja en la otra."
+                : "";
+            Debug.LogWarning(
+                "DIF Bank Fade: activalo en los dos extremos o el peralte no casará " +
+                "(la inclinación del asfalto no será 0 en el empalme)." + extra);
             ok = false;
+        }
+
+        if (Mathf.Abs(ea.bankFactor - eb.bankFactor) > 0.001f)
+        {
+            Debug.LogWarning(
+                $"DIF Bank Factor: {ea.bankFactor:F3} vs {eb.bankFactor:F3} " +
+                "(con Bank Fade activo solo afecta al centro del tramo)");
         }
 
         Debug.Log(ok 

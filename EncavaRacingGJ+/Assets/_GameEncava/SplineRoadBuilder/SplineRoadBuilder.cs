@@ -997,9 +997,23 @@ public class SplineRoadBuilder : MonoBehaviour
         if (splineIndex < 0 || splineIndex >= splineContainer.Splines.Count) return false;
         if (other.splineIndex < 0 || other.splineIndex >= other.splineContainer.Splines.Count) return false;
 
+        Spline mySpline = splineContainer.Splines[splineIndex];
+        Spline otherSpline = other.splineContainer.Splines[other.splineIndex];
+
+        // Un spline cerrado no tiene extremos: t = 0 y t = 1 son el mismo knot.
+        // Empalmar un "extremo" ahí rompe el bucle.
+        if (mySpline.Closed || otherSpline.Closed)
+        {
+            Debug.LogWarning(
+                "Match Endpoint: uno de los splines está cerrado (Closed). " +
+                "Un spline cerrado no tiene extremos; ábrelo antes de empalmar.", this);
+            return false;
+        }
+
+        if (mySpline.Count < 2 || otherSpline.Count < 2) return false;
+
         EndInfo target = other.GetEndInfo(otherStart);
         
-        Spline mySpline = splineContainer.Splines[splineIndex];
         int myKnot = myStart ? 0 : mySpline.Count - 1;
 
         // Tangentes libres: si el knot está en Mirrored/Continuous/AutoSmooth,
@@ -1012,20 +1026,34 @@ public class SplineRoadBuilder : MonoBehaviour
         // 1. Posición: mundo -> local de mi contenedor
         knot.Position = splineContainer.transform.InverseTransformPoint(target.position);
 
-        // 2. Direccion de avance en mi espacio local
+        // 2. Dirección de avance en mi espacio local.
+        //    - Extremos opuestos (mi final -> su inicio): las dos vías avanzan
+        //      en el mismo sentido, así que copiamos la tangente tal cual.
+        //    - Mismo extremo (inicio -> inicio o final -> final): una de las dos
+        //      vías va en sentido contrario, así que la tangente se invierte.
+        //      Sin esto los dos handles apuntan al mismo lado y la Bézier
+        //      se dobla sobre sí misma (el "bucle" del empalme).
         Vector3 dir = splineContainer.transform.InverseTransformDirection(target.tangent);
         if (dir.sqrMagnitude < 0.0001f) return false;
         dir.Normalize();
+        if (myStart == otherStart) dir = -dir;
 
-        // 3. Conservar la longitud de las tangentes para no deformar la curva
-        float mIn = Mathf.Max(0.01f, ((Vector3)knot.TangentIn).magnitude);
-        float mOut = Mathf.Max(0.01f, ((Vector3)knot.TangentOut).magnitude);
+        // 3. Longitud de los handles: no conservar la del knot a ciegas.
+        //    Si el tramo vecino es corto, un handle largo coloca el punto de
+        //    control detrás del knot siguiente y la curva se cruza. Lo limitamos
+        //    a la distancia al knot adyacente (así nunca hay bucle).
+        int adjacentKnot = myStart ? 1 : mySpline.Count - 2;
+        float adjacentDistance =
+            ((Vector3)mySpline[adjacentKnot].Position - (Vector3)knot.Position).magnitude;
+        if (adjacentDistance < 0.01f) adjacentDistance = 0.01f;
+
+        float mIn = Mathf.Clamp(((Vector3)knot.TangentIn).magnitude, 0.01f, adjacentDistance);
+        float mOut = Mathf.Clamp(((Vector3)knot.TangentOut).magnitude, 0.01f, adjacentDistance);
 
         knot.TangentIn = -dir * mIn;
         knot.TangentOut = dir * mOut;
 
         // 4. Rotacion: la del vecino, pasada a mi espacio local
-        Spline otherSpline = other.splineContainer.Splines[other.splineIndex];
         int otherKnot = otherStart ? 0 : otherSpline.Count - 1;
 
         Quaternion worldRot = other.splineContainer.transform.rotation * 
