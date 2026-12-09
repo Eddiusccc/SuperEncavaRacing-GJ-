@@ -11,8 +11,8 @@ GameObject:
   - component: {fileID: 8119358067022520653}
   - component: {fileID: 5709513131459948673}
   - component: {fileID: 5162108579445170647}
-  - component: {fileID: 314562404372462053}
   - component: {fileID: 5214092285816545355}
+  - component: {fileID: 314562404372462053}
   m_Layer: 9
   m_Name: ViaSpline
   m_TagString: Untagged
@@ -95,6 +95,28 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!64 &5214092285816545355
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3884048533270936030}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 0}
 --- !u!114 &314562404372462053
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -116,6 +138,8 @@ MonoBehaviour:
   bankFactor: 0.15
   roadUvTileSize: 8
   roadMaterial: {fileID: 2100000, guid: 9676bc8c9c08ebc41be5303a6d1d778c, type: 2}
+  bankFadeAtEnds: 1
+  bankFadeDistance: 40
   generateBridge: 1
   bridgeDepth: 1
   structureUvTileSize: 10
@@ -148,25 +172,6 @@ MonoBehaviour:
   pierUvTileSize: 2
   pierMaterial: {fileID: 2100000, guid: 1776e2a27e3ac6d42a666b8b78ab77a3, type: 2}
   generateCollider: 1
---- !u!64 &5214092285816545355
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3884048533270936030}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 0}
+  neighbor: {fileID: 0}
+  matchMyStart: 0
+  matchNeighborStart: 1
