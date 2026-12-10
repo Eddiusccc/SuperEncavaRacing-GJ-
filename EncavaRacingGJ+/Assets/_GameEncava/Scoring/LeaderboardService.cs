@@ -77,6 +77,8 @@ public class LeaderboardService : MonoBehaviour
         while (entries.Count > maxEntries) entries.RemoveAt(entries.Count - 1);
         Save();
 
+        Debug.Log($"[LB] SUBMIT score={entry.score} id={entry.id} total={entries.Count}");
+
         int index = entries.IndexOf(entry);
         return index >= 0 ? index + 1 : -1;
     }

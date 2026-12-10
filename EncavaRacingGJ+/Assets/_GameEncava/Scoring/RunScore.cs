@@ -182,6 +182,8 @@ public class RunScore : MonoBehaviour
 
     void BeginRun()
     {
+        Debug.Log("[SCORE] BEGIN RUN -> stats a cero");
+
         survivedSeconds = 0f;
         deliveries = 0;
         passengersDelivered = 0;
@@ -215,6 +217,8 @@ public class RunScore : MonoBehaviour
         float baseScore = passengersDelivered * 100f
                         + moneyEarned * 0.5f
                         + (moneyEarned / (float)Mathf.Max(passengersDelivered, 1)) * 25f;
+
+        Debug.Log($"[SCORE] FINISH RUN id={LastResult.EntryId} score={LastResult.FinalScore}");
 
         LastResult = new RunResult(
             Guid.NewGuid().ToString("N"),           // id para saber el puesto luego
