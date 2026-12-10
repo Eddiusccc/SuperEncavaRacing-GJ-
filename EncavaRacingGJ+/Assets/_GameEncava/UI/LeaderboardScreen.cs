@@ -1,0 +1,57 @@
+using System;
+using System.Text; // Preguntar por que
+using Framework.UI;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+public class LeaderboardScreen : UIScreen
+{
+    [SerializeField] TMP_Text rowsLabel;
+    [SerializeField] TMP_Text emptyLabel;
+    [SerializeField] Button backButton;
+    [SerializeField] ScreenManager screens;
+
+    protected override void Awake()
+    {
+        base.Awake(); // imprescindible: configura el CanvasGroup
+        if (screens == null) screens = GetComponentInParent<ScreenManager>();
+        if (backButton = null) backButton.onClick.AddListener(OnBack);
+    }
+
+    protected override void OnShown()
+    {
+        base.OnShown();
+        Refresh();
+    }
+
+    public void Refresh()
+    {
+        var svc =  LeaderboardService.Instance;
+        var list = svc != null ?  svc.Entries : null;
+        bool empty = list == null || list.Count == 0;
+
+        if (emptyLabel != null) empty.gameObject.SetActive(empty);
+        if (rowsLabel == null) return;
+        if (empty) { rowsLabel.text = string.Empty; return; }
+
+        var sb = new StringBuilder(); // Revisar
+        for (int i = 0; i < list.Count; i++)
+        {
+            var e = list[i];
+            sb.AppendLine($"{i + 1}.  {e.score:N0} pts   {FormatDate(e.date)}");
+            sb.AppendLine($"     {e.passengersDelivered} pasajeros · {e.deliveries} entregas · " +
+                        $"{e.stopsVisited} paradas · ${e.moneyEarned:N0} · {e.survivedSeconds:0}s · " +
+                        $"{e.objectivesCompleted} objetivos");
+        }
+
+        rowsLabel.text = sb.ToString();
+    }
+    
+    static string FormatDate(string iso) => DateTime.TryParse(iso, out var dt) ? dt.ToString("dd/MM HH:mm") : iso;
+
+    void OnBack()
+    {
+        if (sreens != null) screens.Pop();
+    }
+}

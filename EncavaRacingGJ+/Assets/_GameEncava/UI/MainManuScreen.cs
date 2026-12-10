@@ -12,6 +12,11 @@ public class MainMenuScreen : UIScreen
     [Tooltip("Un pobre gallo le tendría miedo a cancelar el borrado de partida")]
     [SerializeField] Button cancelButton;
 
+    [Header("Leaderboard")]
+    [SerializeField] Button LeaderboardButton;
+    [SerializeField] ScreenManager screens;
+    [SerializeField] LeaderboardScreen LeaderboardScreen;
+
 
     protected override void Awake()
     {
@@ -19,6 +24,9 @@ public class MainMenuScreen : UIScreen
         deleteProgressButton.onClick.AddListener(OnDeleteProgressClick);
         confirmationButton.onClick.AddListener(OnConfirmationDelete);
         cancelButton.onClick.AddListener(OnCancelDelete);
+
+        if (screens == null) screens = GetComponentInParent<ScreenManager>();
+        if (leaderboardButton != null) leaderboardButton.onClick.AddListener(OpenLeaderboard);
     }
 
     void OnDeleteProgressClick()
@@ -36,4 +44,11 @@ public class MainMenuScreen : UIScreen
     {
         confirmationPanel.gameObject.SetActive(false);
     }
+
+    void OpenLeaderboard()
+    {
+        if (screens == null || leaderboardScreen == null) return;
+        screens.Push(leaderboardScreen); // el Back del ranking hace Pop() y vuelve aqui
+    }
+
 }
