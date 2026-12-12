@@ -45,6 +45,13 @@ public class BusMotor : MonoBehaviour
     [SerializeField] InputReader input;
     [SerializeField] BusGroundCheck ground;
 
+    [Header("Contacto con el suelo")]
+    [Tooltip("Anula la fricción de los colliders del bus contra el terreno. Este controlador ya gestiona la velocidad; " +
+             "dejar la fricción por defecto de Unity hace que el box collider frene el autobús como si arrastrara.")]
+    [SerializeField] bool useFrictionlessContact = true;
+
+    static PhysicsMaterial frictionlessMaterial;
+
     /// <summary>Indica si el autobús está tocando el suelo.</summary>
     public bool IsGrounded => ground.IsGrounded;
     /// <summary>El ángulo de inclinación del terreno bajo el autobús (en grados).
@@ -97,6 +104,34 @@ public class BusMotor : MonoBehaviour
         rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
         // Baja el centro de masas para subir rampas más suave y con menos tendencia a engancharse
         rb.centerOfMass = new Vector3(0f, -0.4f, 0f);
+
+        if (useFrictionlessContact) ApplyFrictionlessContact();
+    }
+
+    /// <summary>
+    /// Asigna un material sin fricción a todos los colliders del bus. Sin esto, el contacto
+    /// del box collider con la carretera aplica la fricción por defecto de Unity (0.6) y
+    /// frena el vehículo aunque el motor siga empujando.
+    /// </summary>
+    void ApplyFrictionlessContact()
+    {
+        if (frictionlessMaterial == null)
+        {
+            frictionlessMaterial = new PhysicsMaterial("BusFrictionless")
+            {
+                dynamicFriction = 0f,
+                staticFriction = 0f,
+                frictionCombine = PhysicsMaterialCombine.Minimum,
+                bounciness = 0f,
+                bounceCombine = PhysicsMaterialCombine.Minimum
+            };
+            frictionlessMaterial.hideFlags = HideFlags.DontSave;
+        }
+
+        foreach (var col in GetComponentsInChildren<Collider>(true))
+        {
+            if (!col.isTrigger) col.sharedMaterial = frictionlessMaterial;
+        }
     }
 
     /// <summary>
@@ -209,6 +244,9 @@ public class BusMotor : MonoBehaviour
 
         Vector3 av = rb.angularVelocity;
         av.y = Mathf.MoveTowards(av.y, targetYaw, config.yawResponse * dt);   // los choques pueden perturbarlo
+        // En el suelo el pitch/roll los controla la alineación con el terreno; dejar que
+        // la física los mueva produce rebotes y cabeceos indeseados.
+        if (grounded) { av.x = 0f; av.z = 0f; }
         rb.angularVelocity = av;
 
         // ----- 3) Aplicar: UNA sola escritura de velocidad -----
@@ -222,17 +260,29 @@ public class BusMotor : MonoBehaviour
             Vector3 n = ground.Normal;
             v.y = (-n.x * v.x - n.z * v.z) / n.y;                   // sigue rampas
 
-            // Alinear el cuerpo físico con la pendiente sin forzar el giro en Y
-            Vector3 up = n;
-            Vector3 rightProj = Vector3.ProjectOnPlane(rb.rotation * Vector3.right, up).normalized;
-            Vector3 fwdProj = Vector3.ProjectOnPlane(rb.rotation * Vector3.forward, up).normalized;
-            if (rightProj.sqrMagnitude < 0.001f) rightProj = Vector3.ProjectOnPlane(Vector3.right, up).normalized;
-            if (fwdProj.sqrMagnitude < 0.001f) fwdProj = Vector3.Cross(up, rightProj).normalized;
-            Quaternion slopeRot = Quaternion.LookRotation(fwdProj, up);
-            // Preservar yaw actual para no pelear con el giro por dirección
-            float yaw = rb.rotation.eulerAngles.y;
-            Quaternion targetSlope = Quaternion.Euler(slopeRot.eulerAngles.x, yaw, slopeRot.eulerAngles.z);
-            rb.rotation = Quaternion.Slerp(rb.rotation, targetSlope, (config.terrainAlignSpeed > 0f ? config.terrainAlignSpeed : 10f) * dt);
+            // La gravedad tira del bus hacia abajo por la pendiente y el motor tenía que
+            // recuperar esa velocidad cada frame. En cuestas eso limita la velocidad punta.
+            // Se cancela solo la componente tangencial; la normal sigue manteniendo el
+            // contacto con el suelo.
+            v -= Vector3.ProjectOnPlane(Physics.gravity, n) * dt;
+
+            // Alinear el cuerpo físico con la pendiente mediante la rotación mínima
+            // (swing) que lleva el "up" actual hasta la normal. Así se conserva el yaw
+            // y se evitan los artefactos de descomponer la rotación en ángulos Euler.
+            Quaternion swing = Quaternion.FromToRotation(rb.rotation * Vector3.up, n);
+            float tilt = Quaternion.Angle(Quaternion.identity, swing);
+            if (tilt > config.maxTerrainTilt && tilt > 0.001f)
+                swing = Quaternion.Slerp(Quaternion.identity, swing, config.maxTerrainTilt / tilt);
+
+            Quaternion targetSlope = swing * rb.rotation;
+
+            // Suavizado independiente del framerate + límite de velocidad angular.
+            float alignSpeed = config.terrainAlignSpeed > 0f ? config.terrainAlignSpeed : 10f;
+            float blend = 1f - Mathf.Exp(-alignSpeed * dt);
+            Quaternion newRotation = Quaternion.Slerp(rb.rotation, targetSlope, blend);
+            if (config.maxTerrainAlignRate > 0f)
+                newRotation = Quaternion.RotateTowards(rb.rotation, newRotation, config.maxTerrainAlignRate * dt);
+            rb.rotation = newRotation;
         }
         rb.linearVelocity = v;
 
@@ -275,8 +325,13 @@ public class BusMotor : MonoBehaviour
     /// <param name="c">Información sobre la colisión.</param>
     void OnCollisionEnter(Collision c)
     {
-        if (invulnTimer > 0f) return;
-        if (c.contactCount > 0 && c.GetContact(0).normal.y > 0.7f) return;   // es el suelo, no un choque
+        if (invulnTimer > 0f || c.contactCount == 0) return;
+
+        // Es suelo (aunque sea una pendiente fuerte) si la normal del contacto es
+        // parecida a la normal del terreno bajo las ruedas.
+        Vector3 contactNormal = c.GetContact(0).normal;
+        Vector3 surfaceNormal = ground.IsGrounded ? ground.Normal : Vector3.up;
+        if (Vector3.Angle(contactNormal, surfaceNormal) < 35f) return;
 
         float impact = c.relativeVelocity.magnitude;
         float threshold = config.crashImpactThreshold * Stats.Get(StatType.Armor, 1f);

@@ -49,12 +49,12 @@
   <Project Path="glTFast.Documentation.Examples.csproj" />
   <Project Path="Framework.Dialogue.csproj" />
   <Project Path="Framework.Save.csproj" />
+  <Project Path="Assembly-CSharp.csproj" />
   <Project Path="Framework.Input.csproj" />
   <Project Path="Assembly-CSharp-firstpass.csproj" />
   <Project Path="Unity.ProBuilder.KdTree.csproj" />
   <Project Path="Unity.ProBuilder.AddOns.Editor.csproj" />
   <Project Path="Unity.InputSystem.ForUI.csproj" />
-  <Project Path="Assembly-CSharp.csproj" />
   <Project Path="Unity.Collections.CodeGen.csproj" />
   <Project Path="Unity.2D.Tilemap.Extras.csproj" />
   <Project Path="SplineRoadBuilder.Editor.csproj" />
@@ -105,11 +105,11 @@
   <Project Path="glTFast.Documentation.Examples.Player.csproj" />
   <Project Path="Framework.Dialogue.Player.csproj" />
   <Project Path="Framework.Save.Player.csproj" />
+  <Project Path="Assembly-CSharp.Player.csproj" />
   <Project Path="Framework.Input.Player.csproj" />
   <Project Path="Assembly-CSharp-firstpass.Player.csproj" />
   <Project Path="Unity.ProBuilder.KdTree.Player.csproj" />
   <Project Path="Unity.InputSystem.ForUI.Player.csproj" />
-  <Project Path="Assembly-CSharp.Player.csproj" />
   <Project Path="Unity.2D.Tilemap.Extras.Player.csproj" />
   <Project Path="Unity.2D.Animation.Runtime.Player.csproj" />
   <Project Path="Unity.2D.Common.Runtime.Player.csproj" />

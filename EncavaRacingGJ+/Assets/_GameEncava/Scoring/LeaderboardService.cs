@@ -31,13 +31,13 @@ public class LeaderboardService : MonoBehaviour
     [SerializeField, Range(1, 50)] int maxEntries = 10;
 
     readonly List<LeaderboardEntry> entries = new();
-    public IReadOnlyList>LeaderboardEntry> Entries => entries;
+    public IReadOnlyList<LeaderboardEntry> Entries => entries;
 
     void Awake()
     {
         if (Instance != null && Instance != this){ Destroy(gameObject); return; }
         Instance = this;
-        DontDestroyOnLoad(gameOmbject);
+        DontDestroyOnLoad(gameObject);
         Load();
     }
 
@@ -121,13 +121,13 @@ public class LeaderboardService : MonoBehaviour
         PlayerPrefs.Save();
     }
 
-    [ContexMenu("Leaderboard: volcar entradas por Console")]
+    [ContextMenu("Leaderboard: volcar entradas por Console")]
     void DebugLog()
     {
         Debug.Log($"Leaderboard ({entries.Count}):<\n" + string.Join("\n", entries.ConvertAll(
             e => $"{e.score} - {e.date}")));
     }
 
-    [ContexMenu("Leaderboard: borrar")]
+    [ContextMenu("Leaderboard: borrar")]
     void DebugClear() => Clear();
 }

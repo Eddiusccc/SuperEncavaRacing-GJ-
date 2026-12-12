@@ -26,7 +26,7 @@ public class MainMenuScreen : UIScreen
         cancelButton.onClick.AddListener(OnCancelDelete);
 
         if (screens == null) screens = GetComponentInParent<ScreenManager>();
-        if (leaderboardButton != null) leaderboardButton.onClick.AddListener(OpenLeaderboard);
+        if (LeaderboardButton != null) LeaderboardButton.onClick.AddListener(OpenLeaderboard);
     }
 
     void OnDeleteProgressClick()
@@ -47,8 +47,8 @@ public class MainMenuScreen : UIScreen
 
     void OpenLeaderboard()
     {
-        if (screens == null || leaderboardScreen == null) return;
-        screens.Push(leaderboardScreen); // el Back del ranking hace Pop() y vuelve aqui
+        if (screens == null || LeaderboardScreen == null) return;
+        screens.Push(LeaderboardScreen); // el Back del ranking hace Pop() y vuelve aqui
     }
 
 }

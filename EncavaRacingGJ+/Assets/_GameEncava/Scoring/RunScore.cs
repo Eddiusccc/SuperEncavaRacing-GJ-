@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using Framework.Core;
 using UnityEngine;
-using Text; // Cambiar por TMPro
 
 public readonly struct RunFinished
 {
@@ -15,7 +15,7 @@ public class RunResult
 {
     public readonly string EntryId;
     public readonly int FinalScore;
-    public readonly int PassengersPoints;
+    public readonly int PassengerPoints;
     public readonly int MoneyPoints;
     public readonly int EfficiencyPoints;
     public readonly int ObjectiveBonus;
@@ -100,7 +100,7 @@ public class RunScore : MonoBehaviour
         objectives.Add(new ThresholdObjective("passengers", "Pasajeros entregados",
             ThresholdObjective.Metric.PassengersDelivered, passengersTarget, passengersBonus));
         objectives.Add(new ThresholdObjective("stops", "Paradas visitadas",
-            ThresholdObjective.Metric.StopsVisited, stopsTarget, stopsBonus));
+            ThresholdObjective.Metric.StopsVisited, stopsTarget, stopBonus));
         objectives.Add(new ThresholdObjective("money", "Dinero obtenido",
             ThresholdObjective.Metric.MoneyEarned, moneyTarget, moneyBonus));
 
@@ -218,8 +218,6 @@ public class RunScore : MonoBehaviour
                         + moneyEarned * 0.5f
                         + (moneyEarned / (float)Mathf.Max(passengersDelivered, 1)) * 25f;
 
-        Debug.Log($"[SCORE] FINISH RUN id={LastResult.EntryId} score={LastResult.FinalScore}");
-
         LastResult = new RunResult(
             Guid.NewGuid().ToString("N"),           // id para saber el puesto luego
             Mathf.RoundToInt(baseScore + bonus),    // <- unico redondeo, aqui
@@ -229,6 +227,8 @@ public class RunScore : MonoBehaviour
             bonus,
             Stats,
             results);
+
+        Debug.Log($"[SCORE] FINISH RUN id={LastResult.EntryId} score={LastResult.FinalScore}");
 
         // Reutilizamos el evento que ya consume Framework.UI.ScoreWidget.
         EventBus.Publish(new ScoreChanged(LastResult.FinalScore));

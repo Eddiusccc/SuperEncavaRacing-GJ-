@@ -16,7 +16,7 @@ public class LeaderboardScreen : UIScreen
     {
         base.Awake(); // imprescindible: configura el CanvasGroup
         if (screens == null) screens = GetComponentInParent<ScreenManager>();
-        if (backButton = null) backButton.onClick.AddListener(OnBack);
+        if (backButton != null) backButton.onClick.AddListener(OnBack);
     }
 
     protected override void OnShown()
@@ -31,7 +31,7 @@ public class LeaderboardScreen : UIScreen
         var list = svc != null ?  svc.Entries : null;
         bool empty = list == null || list.Count == 0;
 
-        if (emptyLabel != null) empty.gameObject.SetActive(empty);
+        if (emptyLabel != null) emptyLabel.gameObject.SetActive(empty);
         if (rowsLabel == null) return;
         if (empty) { rowsLabel.text = string.Empty; return; }
 
@@ -52,6 +52,6 @@ public class LeaderboardScreen : UIScreen
 
     void OnBack()
     {
-        if (sreens != null) screens.Pop();
+        if (screens != null) screens.Pop();
     }
 }

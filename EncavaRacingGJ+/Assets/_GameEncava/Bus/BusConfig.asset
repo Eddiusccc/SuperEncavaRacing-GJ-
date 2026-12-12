@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d6b7de1784b33204abe2bb2b26da0b5d, type: 3}
   m_Name: BusConfig
   m_EditorClassIdentifier: GameEncava::BusConfig
-  maxSpeed: 20
+  maxSpeed: 22
   boostSpeed: 38
   acceleration: 8
   brakeDeceleration: 30
@@ -55,13 +55,15 @@ MonoBehaviour:
     m_PostInfinity: 2
     m_RotationOrder: 4
   wheelBase: 5.5
-  maxSteerAngle: 32
-  maxSteerAngleAtTopSpeed: 7
+  maxSteerAngle: 35
+  maxSteerAngleAtTopSpeed: 15
   steerAngleRate: 85
   steerReturnRate: 90
   gripAcceleration: 25
-  yawResponse: 9
-  terrainAlignSpeed: 30
+  yawResponse: 10
+  terrainAlignSpeed: 10
+  maxTerrainTilt: 40
+  maxTerrainAlignRate: 90
   crashImpactThreshold: 6
   invulnerability: 1.2
   rightingAngleThreshold: 50

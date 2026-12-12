@@ -66,8 +66,15 @@ public class BusConfig : ScriptableObject
     public float yawResponse = 6f;
 
     [Header("Terreno")]
-    [Tooltip("Velocidad de suavizado con la que el cuerpo físico se alinea con la pendiente del terreno. A mayor valor, más rápida la respuesta.")]
+    [Tooltip("Velocidad de suavizado con la que el cuerpo físico se alinea con la pendiente del terreno (1/s). " +
+             "A mayor valor, más rápida la respuesta. Valores muy altos hacen que el bus se pegue de golpe a cada bache.")]
     public float terrainAlignSpeed = 10f;
+
+    [Tooltip("Inclinación máxima (grados) que el chasis copiará de la pendiente. Evita que el bus adopte ángulos exagerados al rozar un talud.")]
+    public float maxTerrainTilt = 40f;
+
+    [Tooltip("Velocidad angular máxima (grados/segundo) al alinearse con la pendiente. 0 = sin límite.")]
+    public float maxTerrainAlignRate = 90f;
 
     [Header("Choque")]
     [Tooltip("Velocidad de impacto mínima en m/s para registrar una colisión como choque crítico.")]

@@ -9,19 +9,19 @@ public readonly struct RunStats
 {
     public readonly float SurvivedSeconds;
     public readonly int Deliveries;
-    public readonly int PassebgersDelivered;
+    public readonly int PassengersDelivered;
     public readonly int StopsVisited;
     public readonly int MoneyEarned;
 
-    public RunStats(float survivedSeconds, int deliveries, int passengersDelivered
+    public RunStats(float survivedSeconds, int deliveries, int passengersDelivered,
         int stopsVisited, int moneyEarned)
-        {
-            SurvivedSeconds = survivedSeconds;
-            Deliveries = deliveries;
-            PassengersDelivered = passengersDelivered;
-            StopsVisited = stopsVisited;
-            MoneyEarned = moneyEarned;
-        }
+    {
+        SurvivedSeconds = survivedSeconds;
+        Deliveries = deliveries;
+        PassengersDelivered = passengersDelivered;
+        StopsVisited = stopsVisited;
+        MoneyEarned = moneyEarned;
+    }
 }
 
 /// <summary>
