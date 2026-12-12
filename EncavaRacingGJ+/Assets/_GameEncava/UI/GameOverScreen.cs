@@ -42,7 +42,7 @@ public class GameOverScreen : UIScreen
             return;
         }
 
-        if (scoreLabel != null)      scoreLabel.text = $"PUNTUACIÓN FINAL: {result.FinalScore:N0}";
+        if (scoreLabel != null)      scoreLabel.text = $"PUNTUACION FINAL: {result.FinalScore:N0}";
         if (breakdownLabel != null)  breakdownLabel.text = result.GetBreakdownText();
         if (objectivesLabel != null) objectivesLabel.text = result.GetObjectivesText();
 
@@ -51,7 +51,7 @@ public class GameOverScreen : UIScreen
             var svc = LeaderboardService.Instance;
             int rank = svc != null ? svc.GetRank(result.EntryId) : -1;
             recordLabel.text = svc == null ? "" :
-                rank > 0 ? $"Puesto #{rank} · Top {svc.Entries.Count}" : "No entró en el Top";
+                rank > 0 ? $"Puesto #{rank} · Top {svc.Entries.Count}" : "No entrO en el Top";
         }
     }
 
