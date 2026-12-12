@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.Splines;
 
 /// <summary>
@@ -443,7 +444,18 @@ public class SplineRoadBuilder : MonoBehaviour
 
         // 7) Construir el Mesh.
         if (roadMesh == null) roadMesh = new Mesh();
+
         roadMesh.Clear();
+
+        // MUY IMPORTANTE en splines largos:
+        // por defecto una Mesh usa índices de 16 bits (máximo 65.535 vértices).
+        // Una vía de 2.750 m con barandillas en todo el recorrido supera ese
+        // límite con facilidad. Al desbordarse, los índices dan la vuelta y los
+        // triángulos se conectan a vértices del principio: la textura del asfalto
+        // se rompe y las barandillas salen como púas. Con UInt32 el límite pasa
+        // a 4.294.967.295 vértices.
+        roadMesh.indexFormat = IndexFormat.UInt32;
+
         roadMesh.subMeshCount = 4;
         roadMesh.SetVertices(vertices);
         roadMesh.SetNormals(normals);
@@ -480,7 +492,8 @@ public class SplineRoadBuilder : MonoBehaviour
             col.sharedMesh = roadMesh;
         }
 
-        Debug.Log($"SplineRoadBuilder: generado ({sampleCount} muestras, {length:F1} m, puente={generateBridge}, barandillas={generateRailings}).", this);
+        Debug.Log($"SplineRoadBuilder: generado ({sampleCount} muestras, {length:F1} m, " +
+                  $"{vertices.Count} vértices, puente={generateBridge}, barandillas={generateRailings}).", this);
     }
 
     /// <summary>

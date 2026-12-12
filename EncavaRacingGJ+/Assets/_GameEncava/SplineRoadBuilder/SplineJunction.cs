@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 /// <summary>
 /// Genera el relleno de un cruce, unión o bifurcación a partir de los extremos
@@ -196,6 +197,11 @@ public class SplineJunction : MonoBehaviour
         }
 
         mesh.Clear();
+
+        // Por si un cruce acumula muchos vértices (varios brazos con pasos de
+        // cebra): 32 bits evita el desbordamiento del búfer de índices.
+        mesh.indexFormat = IndexFormat.UInt32;
+
         mesh.subMeshCount = 3;
 
         mesh.SetVertices(vertices);

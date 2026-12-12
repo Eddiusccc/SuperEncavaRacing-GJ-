@@ -61,7 +61,7 @@ MonoBehaviour:
   steerReturnRate: 90
   gripAcceleration: 25
   yawResponse: 10
-  terrainAlignSpeed: 10
+  terrainAlignSpeed: 12
   maxTerrainTilt: 40
   maxTerrainAlignRate: 90
   crashImpactThreshold: 6
