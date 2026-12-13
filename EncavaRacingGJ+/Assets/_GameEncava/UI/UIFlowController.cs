@@ -1,6 +1,9 @@
+using System.Collections.Generic;
 using Framework.Core;
 using Framework.UI;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 /// <summary>
 /// Controla el flujo de la interfaz de usuario basándose en el estado global del juego.
@@ -19,14 +22,47 @@ public class UIFlowController : MonoBehaviour
     [SerializeField] UIScreen shopScreen;
     [SerializeField] UIScreen perkSelectionScreen;
 
+    readonly List<Button> audioButtons = new();
+    GameObject lastSelectedObject;
+
     void Awake()
     {
         if (screens == null) screens = GetComponent<ScreenManager>();
 
+        if (screens != null)
+        {
+            foreach (var button in screens.GetComponentsInChildren<Button>(true))
+            {
+                button.onClick.AddListener(PlayUIConfirm);
+                audioButtons.Add(button);
+            }
+        }
+    }
+
+    void OnDestroy()
+    {
+        foreach (var button in audioButtons)
+            if (button != null)
+                button.onClick.RemoveListener(PlayUIConfirm);
     }
 
     void OnEnable()  => EventBus.Subscribe<GameStateChanged>(OnGameStateChanged);
     void OnDisable() => EventBus.Unsubscribe<GameStateChanged>(OnGameStateChanged);
+
+    void Update()
+    {
+        var selectedObject = EventSystem.current != null
+            ? EventSystem.current.currentSelectedGameObject
+            : null;
+
+        if (selectedObject == lastSelectedObject) return;
+        lastSelectedObject = selectedObject;
+
+        if (selectedObject != null && selectedObject.TryGetComponent<Button>(out var button) && button.interactable)
+            AudioManager.Instance?.PlaySFX("UINavigation");
+    }
+
+    void PlayUIConfirm() => AudioManager.Instance?.PlaySFX("UIConfirm");
 
     void Start()
     {

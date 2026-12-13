@@ -16,7 +16,7 @@ public class MusicInputHandler : MonoBehaviour
     {
         if (input == null) input = Resources.FindObjectsOfTypeAll<InputReader>()[0];
         audioManager = GetComponent<AudioManager>();
-        if (audioManager == null) audioManager = AudioManager.instance;
+        if (audioManager == null) audioManager = AudioManager.Instance;
     }
 
     void OnEnable()
@@ -37,6 +37,6 @@ public class MusicInputHandler : MonoBehaviour
         }
     }
 
-    void OnPrevious() => audioManager?.PrevSongButton();
-    void OnNext() => audioManager?.NextSongButton();
+    void OnPrevious() => audioManager?.PlayPreviousMusic();
+    void OnNext() => audioManager?.PlayNextMusic();
 }

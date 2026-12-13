@@ -81,8 +81,12 @@ public class GameFlow : MonoBehaviour
     void Start()
     {
         // Música inicial: AudioManager ya está listo tras todos los Awake.
-        if (AudioManager.instance != null && !AudioManager.instance.IsPlaylistPlaying())
-            AudioManager.instance.StartPlaylistRandom();
+        if (AudioManager.Instance != null)
+        {
+            if (!AudioManager.Instance.IsMusicPlaying())
+                AudioManager.Instance.PlayRandomMusic();
+            AudioManager.Instance.SetBusEngineActive(currentState == GameState.Playing);
+        }
     }
 
     void OnEnable()
@@ -124,12 +128,13 @@ public class GameFlow : MonoBehaviour
 
         ResetFlags();
         EventBus.Publish(new GameStateChanged(prev, state));
+        AudioManager.Instance?.SetBusEngineActive(state == GameState.Playing);
 
         // Cada nueva partida (no reanudar pausa ni cerrar perks) cambia la música.
         if (state == GameState.Playing && prev != GameState.Paused && prev != GameState.PerkSelection)
         {
-            if (AudioManager.instance != null)
-                AudioManager.instance.StartPlaylistRandom();
+            if (AudioManager.Instance != null)
+                AudioManager.Instance.PlayRandomMusic();
         }
     }
 

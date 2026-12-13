@@ -152,6 +152,7 @@ public class BusMotor : MonoBehaviour
         boostTimer = config.boostDuration;
         float cdMod = Stats.Get(StatType.BoostCooldown, 1f);
         boostCooldown = config.boostCooldown / Mathf.Max(cdMod, 0.1f);
+        AudioManager.Instance?.PlaySFXAtPoint("Nitro", transform.position);
     }
 
     /// <summary>
@@ -186,6 +187,7 @@ public class BusMotor : MonoBehaviour
 
         float normalMax = Stats.Get(StatType.MaxSpeed, config.maxSpeed);
         float max = IsBoosting ? Stats.Get(StatType.BoostSpeed, config.boostSpeed) : normalMax;
+        AudioManager.Instance?.UpdateBusEngine(Mathf.Abs(speed) / Mathf.Max(max, 1f), transform.position);
 
         // ----- 1) Motor, freno y agarre: solo con las ruedas en el suelo -----
         // Aplica la aceleración, el freno y corrige el deslizamiento lateral
@@ -339,6 +341,7 @@ public class BusMotor : MonoBehaviour
 
         invulnTimer = config.invulnerability;
         EventBus.Publish(new BusCrashed(impact));
+        AudioManager.Instance?.PlaySFXAtPoint("BusCrash", c.GetContact(0).point);
     }
 
     /// <summary>

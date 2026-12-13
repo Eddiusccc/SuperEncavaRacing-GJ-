@@ -17,6 +17,12 @@ public class LeaderboardEntry
     public int objectivesCompleted;
 }
 
+public readonly struct NewHighScore
+{
+    public readonly int Score;
+    public NewHighScore(int score) => Score = score;
+}
+
 [Serializable]
 class LeaderboardData
 {
@@ -49,6 +55,7 @@ public class LeaderboardService : MonoBehaviour
         RunResult r = e.Result;
         if (r == null) return;
 
+        bool isNewHighScore = entries.Count == 0 || r.FinalScore > entries[0].score;
         Submit(new LeaderboardEntry
         {
             id = r.EntryId,
@@ -61,6 +68,9 @@ public class LeaderboardService : MonoBehaviour
             survivedSeconds = r.Stats.SurvivedSeconds,
             objectivesCompleted = r.CompletedObjectives
         });
+
+        if (isNewHighScore)
+            EventBus.Publish(new NewHighScore(r.FinalScore));
     }
 
     /// <summary>Anyade, ordena, recorta al top N y guarda. Devuelve el puesto (1-based) o -1.</summary>
