@@ -90,7 +90,7 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  sunYaw: 0
+  sunYaw: 0.17
   sunColor:
     serializedVersion: 2
     key0: {r: 0.25, g: 0.32, b: 0.55, a: 1}
@@ -134,8 +134,8 @@ MonoBehaviour:
       inWeight: 0
       outWeight: 0
     - serializedVersion: 3
-      time: 0.06897
-      value: 0.35
+      time: 0.06063489
+      value: 0.6166626
       inSlope: 0
       outSlope: 0
       tangentMode: 0
@@ -161,8 +161,8 @@ MonoBehaviour:
       inWeight: 0
       outWeight: 0
     - serializedVersion: 3
-      time: 0.75862
-      value: 1.6
+      time: 0.8086231
+      value: 1.5761887
       inSlope: 0
       outSlope: 0
       tangentMode: 0
@@ -170,8 +170,8 @@ MonoBehaviour:
       inWeight: 0
       outWeight: 0
     - serializedVersion: 3
-      time: 0.86207
-      value: 0.55
+      time: 0.9120731
+      value: 0.569043
       inSlope: 0
       outSlope: 0
       tangentMode: 0
