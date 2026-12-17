@@ -59,10 +59,10 @@ public class UIFlowController : MonoBehaviour
         lastSelectedObject = selectedObject;
 
         if (selectedObject != null && selectedObject.TryGetComponent<Button>(out var button) && button.interactable)
-            AudioManager.Instance?.PlaySFX("UINavigation");
+            AudioManager.Instance?.PlayNavigation();
     }
 
-    void PlayUIConfirm() => AudioManager.Instance?.PlaySFX("UIConfirm");
+    void PlayUIConfirm() => AudioManager.Instance?.PlayUIConfirm();
 
     void Start()
     {
