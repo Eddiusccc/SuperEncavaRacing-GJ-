@@ -105,7 +105,7 @@ public class BusStop : MonoBehaviour
         if (timer >= dwellTime)
         {
             servedInThisVisit = true;
-            AudioManager.Instance?.PlaySFXAtPoint("StopArrival", bus.transform.position);
+            AudioManager.Instance?.PlayStopArrivalAt(bus.transform.position);
             EventBus.Publish(new BusArrivedAtStop(stopIndex));
         }
     }

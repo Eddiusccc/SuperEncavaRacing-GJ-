@@ -70,7 +70,7 @@ public class FareBoard : MonoBehaviour
 
             onboard.RemoveAt(i);
             EventBus.Publish(new FareDelivered(f.Origin, f.Destination, f.Passengers, reward, bonus, ratio));
-            AudioManager.Instance?.PlaySFXAtPoint("PassengersDropoff", audioPosition);
+            AudioManager.Instance?.PlayPassengersDropoffAt(audioPosition);
         }
 
         // 2) SUBIDA: Pasajeros que están esperando en esta parada de entrada
@@ -89,7 +89,7 @@ public class FareBoard : MonoBehaviour
         }
 
         if (passengersBoarded)
-            AudioManager.Instance?.PlaySFXAtPoint("PassengersBoarding", audioPosition);
+            AudioManager.Instance?.PlayPassengersBoardingAt(audioPosition);
 
         Publish();
     }
