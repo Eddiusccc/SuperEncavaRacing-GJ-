@@ -43,7 +43,7 @@ public class OptionsMenu : MonoBehaviour
     private void OnMusicChanged(float v)
     {
         AudioManager.Instance.SetMusicVolume(v);
-        musicText.text = $"Música: {Mathf.RoundToInt(v * 100)}%";
+        musicText.text = $"Music: {Mathf.RoundToInt(v * 100)}%";
     }
     private void OnSFXChanged(float v)
     {
@@ -53,7 +53,7 @@ public class OptionsMenu : MonoBehaviour
     private void OnAmbientChanged(float v)
     {
         AudioManager.Instance.SetAmbientVolume(v);
-        ambientText.text = $"Ambiente: {Mathf.RoundToInt(v * 100)}%";
+        ambientText.text = $"Ambient: {Mathf.RoundToInt(v * 100)}%";
     }
     private void OnUIChanged(float v)
     {

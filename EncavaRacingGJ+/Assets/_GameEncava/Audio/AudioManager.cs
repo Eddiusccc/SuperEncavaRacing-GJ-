@@ -12,8 +12,19 @@ public class AudioManager : MonoBehaviour
     [Header("Referencia al AudioMixer")]
     public AudioMixer audioMixer;
 
-    [Header("Sonidos (SFX y efectos)")]
-    public Sound[] sounds;
+    [Header("SFX de gameplay")]
+    [SerializeField] AudioCue gameOverCue;
+    [SerializeField] AudioCue newRecordCue;
+    [SerializeField] AudioCue upgradeBoughtCue;
+    [SerializeField] AudioCue passengerRewardCue;
+    [SerializeField] AudioCue crashCue;
+    [SerializeField] AudioCue nitroCue;
+    [SerializeField] AudioCue stopArrivalCue;
+    [SerializeField] AudioCue passengersBoardingCue;
+    [SerializeField] AudioCue passengersDropoffCue;
+    [SerializeField] AudioCue perkSelectionCue;
+    [SerializeField] AudioCue navigationCue;
+    [SerializeField] AudioCue confirmCue;
 
     [Header("Música (playlist)")]
     public Sound[] playlist;
@@ -27,13 +38,12 @@ public class AudioManager : MonoBehaviour
     public float sfx3DMaxDistance = 40f;
 
     [Header("Motor del autobús")]
+    [SerializeField] AudioCue busEngineCue;
     [Range(0.5f, 2f)] public float enginePitchAtIdle = 0.8f;
     [Range(0.5f, 3f)] public float enginePitchAtMaxSpeed = 1.65f;
 
-    // Búsqueda rápida por nombre
-    private readonly Dictionary<string, Sound> _soundsDict = new Dictionary<string, Sound>();
     private readonly Dictionary<string, Sound> _playlistDict = new Dictionary<string, Sound>();
-    private readonly HashSet<string> _missingSfxWarnings = new HashSet<string>();
+    private readonly HashSet<AudioCue> _missingSfxWarnings = new HashSet<AudioCue>();
 
     // Pool de fuentes para SFX simultáneos
     private readonly List<AudioSource> _sfxPool = new List<AudioSource>();
@@ -42,7 +52,6 @@ public class AudioManager : MonoBehaviour
     private AudioSource _musicSourceB;
     private AudioSource _activeMusicSource;
     private AudioSource _busEngineSource;
-    private Sound _busEngineSound;
     private int _lastPassengerRewardFrame = -1;
 
     private void Awake()
@@ -62,6 +71,7 @@ public class AudioManager : MonoBehaviour
         SetupMusicSources();
         SetupBusEngineSource();
         CreateSFXPool();
+        PreloadSFXCues();
 
         // Aplicar ajustes guardados al iniciar
         AudioSettingsManager.Instance?.ApplySavedSettings();
@@ -69,13 +79,7 @@ public class AudioManager : MonoBehaviour
 
     private void InitializeDictionaries()
     {
-        _soundsDict.Clear();
         _playlistDict.Clear();
-
-        if (sounds != null)
-            foreach (var s in sounds)
-                if (s != null && !string.IsNullOrEmpty(s.name) && !_soundsDict.ContainsKey(s.name))
-                    _soundsDict[s.name] = s;
 
         if (playlist != null)
             foreach (var s in playlist)
@@ -151,10 +155,35 @@ public class AudioManager : MonoBehaviour
             var source = sourceObject.AddComponent<AudioSource>();
             source.playOnAwake = false;
             source.loop = false;
+            source.priority = 64;
             source.outputAudioMixerGroup = GetMixerGroup("SFX");
-            source.enabled = false;
             _sfxPool.Add(source);
         }
+    }
+
+    private void PreloadSFXCues()
+    {
+        PreloadCue(gameOverCue);
+        PreloadCue(newRecordCue);
+        PreloadCue(upgradeBoughtCue);
+        PreloadCue(passengerRewardCue);
+        PreloadCue(crashCue);
+        PreloadCue(nitroCue);
+        PreloadCue(stopArrivalCue);
+        PreloadCue(passengersBoardingCue);
+        PreloadCue(passengersDropoffCue);
+        PreloadCue(perkSelectionCue);
+        PreloadCue(navigationCue);
+        PreloadCue(confirmCue);
+        PreloadCue(busEngineCue);
+    }
+
+    private static void PreloadCue(AudioCue cue)
+    {
+        if (cue == null || cue.clip == null || cue.clip.loadState != AudioDataLoadState.Unloaded) return;
+
+        if (!cue.clip.LoadAudioData())
+            Debug.LogWarning($"[AudioManager] No se pudo precargar el clip '{cue.clip.name}'.");
     }
 
     private AudioMixerGroup GetMixerGroup(string groupName)
@@ -167,71 +196,77 @@ public class AudioManager : MonoBehaviour
     // ================= SFX =================
 
     /// <summary> Reproduce un SFX 2D (UI, botones, etc.) </summary>
-    public void PlaySFX(string name)
+    public void PlaySFX(AudioCue cue)
     {
-        if (string.IsNullOrEmpty(name) || !_soundsDict.TryGetValue(name, out var sound) || sound == null || sound.clip == null)
-        {
-            WarnMissingSFX(name);
-            return;
-        }
-
+        if (!IsValidCue(cue)) return;
         var source = GetFreeSFXSource();
-        source.clip = sound.clip;
-        source.volume = sound.volume;
-        source.pitch = sound.pitch;
-        source.loop = sound.isLoop;
-        source.outputAudioMixerGroup = sound.outputGroup != null ? sound.outputGroup : GetMixerGroup("SFX");
+        ConfigureSFXSource(source, cue);
         source.spatialBlend = 0f; // 2D
         source.Play();
     }
 
     /// <summary> Reproduce un SFX en una posición del mundo (3D) </summary>
-    public void PlaySFXAtPoint(string name, Vector3 position, float spatialBlend = 1f)
+    public void PlaySFXAtPoint(AudioCue cue, Vector3 position, float spatialBlend = 1f)
     {
-        if (string.IsNullOrEmpty(name) || !_soundsDict.TryGetValue(name, out var sound) || sound == null || sound.clip == null)
-        {
-            WarnMissingSFX(name);
-            return;
-        }
-
+        if (!IsValidCue(cue)) return;
         var source = GetFreeSFXSource();
+        ConfigureSFXSource(source, cue);
         source.transform.position = position;
         source.spatialBlend = spatialBlend;
         source.minDistance = sfx3DMinDistance;
         source.maxDistance = Mathf.Max(sfx3DMinDistance, sfx3DMaxDistance);
         source.rolloffMode = AudioRolloffMode.Logarithmic;
-        source.clip = sound.clip;
-        source.volume = sound.volume;
-        source.pitch = sound.pitch;
-        source.loop = sound.isLoop;
-        source.outputAudioMixerGroup = sound.outputGroup != null ? sound.outputGroup : GetMixerGroup("SFX");
         source.Play();
     }
 
-    public void PlaySFXRandomPitch(string name, float pitchVariation)
+    public void PlaySFXRandomPitch(AudioCue cue, float pitchVariation)
     {
-        if (string.IsNullOrEmpty(name) || !_soundsDict.TryGetValue(name, out var sound) || sound == null || sound.clip == null)
-        {
-            WarnMissingSFX(name);
-            return;
-        }
-
+        if (!IsValidCue(cue)) return;
         var source = GetFreeSFXSource();
-        source.clip = sound.clip;
-        source.volume = sound.volume;
-        source.pitch = UnityEngine.Random.Range(sound.pitch - pitchVariation, sound.pitch + pitchVariation);
-        source.loop = sound.isLoop;
-        source.outputAudioMixerGroup = sound.outputGroup != null ? sound.outputGroup : GetMixerGroup("SFX");
+        ConfigureSFXSource(source, cue);
+        source.pitch = Mathf.Clamp(
+            UnityEngine.Random.Range(cue.pitch - pitchVariation, cue.pitch + pitchVariation),
+            0.01f,
+            3f);
         source.spatialBlend = 0f;
         source.Play();
     }
 
-    public void StopSFX(string name)
+    public void StopSFX(AudioCue cue)
     {
-        if (!_soundsDict.TryGetValue(name, out var sound) || sound == null || sound.clip == null) return;
+        if (cue == null || cue.clip == null) return;
         foreach (var src in _sfxPool)
-            if (src.clip == sound.clip)
+            if (src.clip == cue.clip)
                 src.Stop();
+    }
+
+    public void PlayCrashAt(Vector3 position) => PlaySFXAtPoint(crashCue, position);
+    public void PlayNitroAt(Vector3 position) => PlaySFXAtPoint(nitroCue, position);
+    public void PlayStopArrivalAt(Vector3 position) => PlaySFXAtPoint(stopArrivalCue, position);
+    public void PlayPassengersBoardingAt(Vector3 position) => PlaySFXAtPoint(passengersBoardingCue, position);
+    public void PlayPassengersDropoffAt(Vector3 position) => PlaySFXAtPoint(passengersDropoffCue, position);
+    public void PlayPerkSelection() => PlaySFX(perkSelectionCue);
+    public void PlayNavigation() => PlaySFX(navigationCue);
+    public void PlayUIConfirm() => PlaySFX(confirmCue);
+
+    private bool IsValidCue(AudioCue cue)
+    {
+        if (cue == null || cue.clip == null)
+        {
+            WarnMissingSFX(cue);
+            return false;
+        }
+
+        return true;
+    }
+
+    private void ConfigureSFXSource(AudioSource source, AudioCue cue)
+    {
+        source.clip = cue.clip;
+        source.volume = cue.volume;
+        source.pitch = cue.pitch;
+        source.loop = cue.loop;
+        source.outputAudioMixerGroup = cue.outputGroup != null ? cue.outputGroup : GetMixerGroup("SFX");
     }
 
     private AudioSource GetFreeSFXSource()
@@ -239,8 +274,6 @@ public class AudioManager : MonoBehaviour
         foreach (var src in _sfxPool)
             if (!src.isPlaying)
             {
-                src.Stop();
-                src.enabled = true;
                 return src;
             }
 
@@ -248,15 +281,15 @@ public class AudioManager : MonoBehaviour
         var sourceToReuse = _sfxPool[_nextSfxSource];
         _nextSfxSource = (_nextSfxSource + 1) % _sfxPool.Count;
         sourceToReuse.Stop();
-        sourceToReuse.enabled = true;
         return sourceToReuse;
     }
 
-    private void WarnMissingSFX(string name)
+    private void WarnMissingSFX(AudioCue cue)
     {
-        string missingName = name ?? "<null>";
-        if (_missingSfxWarnings.Add(missingName))
-            Debug.LogWarning($"[AudioManager] SFX '{missingName}' no encontrado.");
+        if (_missingSfxWarnings.Add(cue))
+            Debug.LogWarning(cue == null
+                ? "[AudioManager] Falta asignar una AudioCue."
+                : $"[AudioManager] La AudioCue '{cue.name}' no tiene AudioClip asignado.");
     }
 
     public void SetBusEngineActive(bool active)
@@ -270,20 +303,19 @@ public class AudioManager : MonoBehaviour
             return;
         }
 
-        if (!_soundsDict.TryGetValue("BusEngine", out _busEngineSound) ||
-            _busEngineSound == null || _busEngineSound.clip == null)
+        if (busEngineCue == null || busEngineCue.clip == null)
         {
-            WarnMissingSFX("BusEngine");
+            WarnMissingSFX(busEngineCue);
             return;
         }
 
         if (_busEngineSource.isPlaying) return;
 
-        _busEngineSource.clip = _busEngineSound.clip;
-        _busEngineSource.volume = _busEngineSound.volume;
-        _busEngineSource.pitch = Mathf.Clamp(_busEngineSound.pitch * enginePitchAtIdle, 0.01f, 3f);
-        _busEngineSource.outputAudioMixerGroup = _busEngineSound.outputGroup != null
-            ? _busEngineSound.outputGroup
+        _busEngineSource.clip = busEngineCue.clip;
+        _busEngineSource.volume = busEngineCue.volume;
+        _busEngineSource.pitch = Mathf.Clamp(busEngineCue.pitch * enginePitchAtIdle, 0.01f, 3f);
+        _busEngineSource.outputAudioMixerGroup = busEngineCue.outputGroup != null
+            ? busEngineCue.outputGroup
             : GetMixerGroup("SFX");
         _busEngineSource.loop = true;
         _busEngineSource.enabled = true;
@@ -296,17 +328,17 @@ public class AudioManager : MonoBehaviour
 
         _busEngineSource.transform.position = position;
         float pitch = Mathf.Lerp(enginePitchAtIdle, enginePitchAtMaxSpeed, Mathf.Clamp01(speedRatio));
-        _busEngineSource.pitch = Mathf.Clamp(_busEngineSound.pitch * pitch, 0.01f, 3f);
+        _busEngineSource.pitch = Mathf.Clamp(busEngineCue.pitch * pitch, 0.01f, 3f);
     }
 
-    void OnRunFinished(RunFinished _) => PlaySFX("GameOver");
-    void OnNewHighScore(NewHighScore _) => PlaySFX("NewRecord");
-    void OnUpgradeBought(UpgradeBought _) => PlaySFX("UpgradeBought");
+    void OnRunFinished(RunFinished _) => PlaySFX(gameOverCue);
+    void OnNewHighScore(NewHighScore _) => PlaySFX(newRecordCue);
+    void OnUpgradeBought(UpgradeBought _) => PlaySFX(upgradeBoughtCue);
     void OnFareDelivered(FareDelivered _)
     {
         if (_lastPassengerRewardFrame == Time.frameCount) return;
         _lastPassengerRewardFrame = Time.frameCount;
-        PlaySFX("PassengerReward");
+        PlaySFX(passengerRewardCue);
     }
 
     // ================= MÚSICA / PLAYLIST =================
@@ -457,11 +489,6 @@ public class AudioManager : MonoBehaviour
     public static float DecibelToLinear(float dB)
     {
         return Mathf.Pow(10f, dB / 20f);
-    }
-
-    public Sound GetSound(string name)
-    {
-        return _soundsDict.TryGetValue(name, out var s) ? s : null;
     }
 
     private void OnDestroy()
