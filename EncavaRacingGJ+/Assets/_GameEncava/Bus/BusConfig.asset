@@ -55,12 +55,12 @@ MonoBehaviour:
     m_PostInfinity: 2
     m_RotationOrder: 4
   wheelBase: 5.5
-  maxSteerAngle: 35
+  maxSteerAngle: 40
   maxSteerAngleAtTopSpeed: 15
   steerAngleRate: 85
   steerReturnRate: 90
   gripAcceleration: 25
-  yawResponse: 10
+  yawResponse: 20
   terrainAlignSpeed: 12
   maxTerrainTilt: 40
   maxTerrainAlignRate: 90

@@ -152,7 +152,7 @@ public class BusMotor : MonoBehaviour
         boostTimer = config.boostDuration;
         float cdMod = Stats.Get(StatType.BoostCooldown, 1f);
         boostCooldown = config.boostCooldown / Mathf.Max(cdMod, 0.1f);
-        AudioManager.Instance?.PlaySFXAtPoint("Nitro", transform.position);
+        AudioManager.Instance?.PlayNitroAt(transform.position);
     }
 
     /// <summary>
@@ -340,8 +340,8 @@ public class BusMotor : MonoBehaviour
         if (impact < threshold) return;
 
         invulnTimer = config.invulnerability;
+        AudioManager.Instance?.PlayCrashAt(c.GetContact(0).point);
         EventBus.Publish(new BusCrashed(impact));
-        AudioManager.Instance?.PlaySFXAtPoint("BusCrash", c.GetContact(0).point);
     }
 
     /// <summary>
