@@ -132,7 +132,7 @@ MonoBehaviour:
   splineContainer: {fileID: 0}
   splineIndex: 3
   roadWidth: 9.5
-  curbWidth: 1
+  curbWidth: 1.3
   curbHeight: 0.3
   sampleStep: 3
   bankFactor: 0.15
