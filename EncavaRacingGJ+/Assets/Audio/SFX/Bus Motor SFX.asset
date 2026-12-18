@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e82ae90e6a470a0429bfeaae97d8a483, type: 3}
+  m_Name: Bus Motor SFX
+  m_EditorClassIdentifier: Assembly-CSharp::AudioCue
+  clip: {fileID: 8300000, guid: 1955736ba40bfe845a5ce081905d5bf2, type: 3}
+  volume: 1
+  pitch: 1
+  loop: 0
+  outputGroup: {fileID: -1511547360398365367, guid: 581e03f0a1242674e931e74bea2f8d6b, type: 2}
