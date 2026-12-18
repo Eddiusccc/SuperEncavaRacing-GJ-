@@ -8,6 +8,9 @@ EditorBuildSettings:
   - enabled: 0
     path: Assets/Scenes/Main Level Scene.unity
     guid: 788016c7dea5c6b49b1d02e7619f29c8
+  - enabled: 1
+    path: Assets/Scenes/Mapa_Valencia.unity
+    guid: eec84a544a339e04195e4cdc3380a042
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: dd5f05f3aaab78542a35ca98de06d607, type: 3}
   m_UseUCBPForAssetBundles: 0

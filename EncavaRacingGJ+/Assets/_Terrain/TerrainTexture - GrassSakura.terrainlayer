@@ -7,7 +7,7 @@ TerrainLayer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: TerrainTexture - GrassSakura
-  m_DiffuseTexture: {fileID: 2800000, guid: 5b1388b9a4f3c114ba475b1b1c63246b, type: 3}
+  m_DiffuseTexture: {fileID: 2800000, guid: 3d89a324da734c443beebc6e56cc630d, type: 3}
   m_NormalMapTexture: {fileID: 0}
   m_MaskMapTexture: {fileID: 0}
   m_TileSize: {x: 20, y: 20}
