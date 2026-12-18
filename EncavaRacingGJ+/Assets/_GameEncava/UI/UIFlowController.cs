@@ -95,7 +95,11 @@ public class UIFlowController : MonoBehaviour
                 if ((previous == GameState.Paused || previous == GameState.PerkSelection)
                     && screens.ActiveScreensCount > 1)
                 {
-                    screens.Pop();
+                    // Puede haber pantallas abiertas encima de la pausa (por ejemplo el
+                    // ranking). Desapilamos hasta dejar solo el HUD para no reanudar
+                    // el juego con un overlay todavia visible.
+                    while (screens.ActiveScreensCount > 1)
+                        screens.Pop();
                 }
                 else
                 {
