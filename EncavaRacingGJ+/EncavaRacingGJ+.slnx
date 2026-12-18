@@ -48,8 +48,8 @@
   <Project Path="glTFast.Newtonsoft.csproj" />
   <Project Path="glTFast.Documentation.Examples.csproj" />
   <Project Path="Framework.Dialogue.csproj" />
-  <Project Path="Framework.Save.csproj" />
   <Project Path="Assembly-CSharp.csproj" />
+  <Project Path="Framework.Save.csproj" />
   <Project Path="Framework.Input.csproj" />
   <Project Path="Assembly-CSharp-firstpass.csproj" />
   <Project Path="Unity.ProBuilder.KdTree.csproj" />
@@ -104,8 +104,8 @@
   <Project Path="glTFast.Newtonsoft.Player.csproj" />
   <Project Path="glTFast.Documentation.Examples.Player.csproj" />
   <Project Path="Framework.Dialogue.Player.csproj" />
-  <Project Path="Framework.Save.Player.csproj" />
   <Project Path="Assembly-CSharp.Player.csproj" />
+  <Project Path="Framework.Save.Player.csproj" />
   <Project Path="Framework.Input.Player.csproj" />
   <Project Path="Assembly-CSharp-firstpass.Player.csproj" />
   <Project Path="Unity.ProBuilder.KdTree.Player.csproj" />
