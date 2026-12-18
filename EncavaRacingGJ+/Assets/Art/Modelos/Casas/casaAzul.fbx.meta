@@ -3,7 +3,32 @@ guid: c43757b59c6721145ad1b79b96c1b865
 ModelImporter:
   serializedVersion: 24200
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CasaAzul
+    second: {fileID: 2100000, guid: eda9d8b739229154e9fc17c085fc2aa5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Puertas
+    second: {fileID: 2100000, guid: e90c6ad6daedf3f44afece2f32e71f34, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Rejas
+    second: {fileID: 2100000, guid: e01a7fee60c8e594f88fdeb6ed121c6e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: VentanasAzul
+    second: {fileID: 2100000, guid: a6b5061866895104383dadd8deab04db, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: otrosAzul
+    second: {fileID: 2100000, guid: 5c4193d2f3ba75b4a851645f377fc8bf, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

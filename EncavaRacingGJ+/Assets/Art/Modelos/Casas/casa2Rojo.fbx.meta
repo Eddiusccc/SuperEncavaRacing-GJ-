@@ -3,7 +3,62 @@ guid: c6e8c87c84703d34697bbb62e2950da5
 ModelImporter:
   serializedVersion: 24200
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Madera.png
+    second: {fileID: 2100000, guid: fe9d3c7559083f94c9266926b2fdefbe, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Techo2.png
+    second: {fileID: 2100000, guid: ad47ba6374bc60f4c8a4c0ebab67d804, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ventana1.png
+    second: {fileID: 2100000, guid: ef5ed8e1b44363749bbb261c2621cb09, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: casaTex.png
+    second: {fileID: 2100000, guid: 4a03ba175df58964da29fbc833bdfeee, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: techo_colonial.png
+    second: {fileID: 2100000, guid: bbe80997b0ab70b43ac7efa0518e23c9, type: 2}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: Madera
+    second: {fileID: 2800000, guid: c5d63c43aaef6b74b9f572fca936cab7, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: Techo2
+    second: {fileID: 2800000, guid: 0c108769b02be20498aa8f38af2ea170, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: Ventana1
+    second: {fileID: 2800000, guid: a7a00a1c75ac2084d8a31debf3988d3e, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: casaTex
+    second: {fileID: 2800000, guid: 98c225604ade2a5488a3f0e73798d2fb, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: casaTexMarronOriginal
+    second: {fileID: 2800000, guid: 47509ca849c07a2429020351d02b5b24, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: techo_colonial
+    second: {fileID: 2800000, guid: 21568d09a0595ea40a7dd11bf1aba86e, type: 3}
   materials:
     materialImportMode: 2
     materialName: 0

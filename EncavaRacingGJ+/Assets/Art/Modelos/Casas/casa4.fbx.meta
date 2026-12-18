@@ -3,7 +3,32 @@ guid: 016fe075aa4490147b707590fbecefdc
 ModelImporter:
   serializedVersion: 24200
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Madera.png
+    second: {fileID: 2100000, guid: e24de82005832c24b80f6c02a0f6ee8d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Techo2.png
+    second: {fileID: 2100000, guid: c16df6b6e61d8c743b06ea5e2e067f7e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ventana1.png
+    second: {fileID: 2100000, guid: c0dc3852dc52fce48a87ddad370ede78, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: casaTex.png
+    second: {fileID: 2100000, guid: 7aa68c92e387bce44a52b5d4c88c830a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: techo_colonial.png
+    second: {fileID: 2100000, guid: b3dcd5f7c0e0de443a74541084005a93, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

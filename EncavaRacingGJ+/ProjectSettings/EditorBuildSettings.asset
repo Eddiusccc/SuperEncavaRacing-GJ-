@@ -5,7 +5,7 @@ EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Scenes:
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/Main Level Scene.unity
     guid: 788016c7dea5c6b49b1d02e7619f29c8
   m_configObjects:
