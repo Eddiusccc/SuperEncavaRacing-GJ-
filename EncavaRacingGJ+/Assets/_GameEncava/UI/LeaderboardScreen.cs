@@ -11,6 +11,7 @@ public class LeaderboardScreen : UIScreen
     [SerializeField] TMP_Text emptyLabel;
     [SerializeField] Button backButton;
     [SerializeField] ScreenManager screens;
+    [SerializeField, Range(1, 50)] int maxDisplayedEntries = 3;
 
     protected override void Awake()
     {
@@ -36,13 +37,14 @@ public class LeaderboardScreen : UIScreen
         if (empty) { rowsLabel.text = string.Empty; return; }
 
         var sb = new StringBuilder(); // Revisar
-        for (int i = 0; i < list.Count; i++)
+        int count = Mathf.Min(list.Count, maxDisplayedEntries);
+        for (int i = 0; i < count; i++)
         {
             var e = list[i];
             sb.AppendLine($"{i + 1}.  {e.score:N0} pts   {FormatDate(e.date)}");
-            sb.AppendLine($"     {e.passengersDelivered} pasajeros · {e.deliveries} entregas · " +
-                        $"{e.stopsVisited} paradas · ${e.moneyEarned:N0} · {e.survivedSeconds:0}s · " +
-                        $"{e.objectivesCompleted} objetivos");
+            sb.AppendLine($"     {e.passengersDelivered} passengers · {e.deliveries} board · " +
+                        $"{e.stopsVisited} fare · ${e.moneyEarned:N0} · {e.survivedSeconds:0}s · " +
+                        $"{e.objectivesCompleted} objectives");
         }
 
         rowsLabel.text = sb.ToString();

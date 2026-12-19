@@ -52,5 +52,14 @@ public class SaveController : MonoBehaviour
     }
 
     // Para boton "Borrar progreso"
-    public void ClearSave() => saveManager.ClearSave(saveSlot);
+    public void ClearSave()
+    {
+        if (saveManager == null) saveManager = SaveManager.Instance;
+        saveManager?.ClearSave(saveSlot);
+
+        var leaderboard = LeaderboardService.Instance != null
+            ? LeaderboardService.Instance
+            : FindFirstObjectByType<LeaderboardService>();
+        leaderboard?.Clear();
+    }
 }

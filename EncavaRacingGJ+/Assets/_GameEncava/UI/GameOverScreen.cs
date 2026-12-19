@@ -35,14 +35,14 @@ public class GameOverScreen : UIScreen
 
         if (result == null)
         {
-            if (scoreLabel != null) scoreLabel.text = "Sin datos de partida";
+            if (scoreLabel != null) scoreLabel.text = "No Saves Found";
             if (breakdownLabel != null) breakdownLabel.text = "";
             if (objectivesLabel != null) objectivesLabel.text = "";
             if (recordLabel != null) recordLabel.text = "";
             return;
         }
 
-        if (scoreLabel != null)      scoreLabel.text = $"PUNTUACION FINAL: {result.FinalScore:N0}";
+        if (scoreLabel != null)      scoreLabel.text = $"FINAL SCORE: {result.FinalScore:N0}";
         if (breakdownLabel != null)  breakdownLabel.text = result.GetBreakdownText();
         if (objectivesLabel != null) objectivesLabel.text = result.GetObjectivesText();
 
@@ -50,8 +50,18 @@ public class GameOverScreen : UIScreen
         {
             var svc = LeaderboardService.Instance;
             int rank = svc != null ? svc.GetRank(result.EntryId) : -1;
-            recordLabel.text = svc == null ? "" :
-                rank > 0 ? $"Puesto #{rank} · Top {svc.Entries.Count}" : "No entrO en el Top";
+            if (svc == null)
+            {
+                recordLabel.text = "";
+            }
+            else if (svc.IsNewRecord(result.EntryId))
+            {
+                recordLabel.text = $"NEW RECORD! · RANK #{rank}";
+            }
+            else
+            {
+                recordLabel.text = rank > 0 ? $"RANK #{rank} · Top {svc.Entries.Count}" : "More Lucky next time";
+            }
         }
     }
 

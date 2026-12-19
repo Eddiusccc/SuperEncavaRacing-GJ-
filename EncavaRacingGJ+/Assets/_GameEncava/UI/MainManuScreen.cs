@@ -21,6 +21,7 @@ public class MainMenuScreen : UIScreen
     protected override void Awake()
     {
         base.Awake();
+        if (saveController == null) saveController = FindFirstObjectByType<SaveController>();
         deleteProgressButton.onClick.AddListener(OnDeleteProgressClick);
         confirmationButton.onClick.AddListener(OnConfirmationDelete);
         cancelButton.onClick.AddListener(OnCancelDelete);
@@ -37,7 +38,9 @@ public class MainMenuScreen : UIScreen
 
     public void OnConfirmationDelete()
     {
-        saveController.ClearSave();
+        if (saveController == null) saveController = FindFirstObjectByType<SaveController>();
+        saveController?.ClearSave();
+        if (confirmationPanel != null) confirmationPanel.gameObject.SetActive(false);
     }
 
     public void OnCancelDelete()

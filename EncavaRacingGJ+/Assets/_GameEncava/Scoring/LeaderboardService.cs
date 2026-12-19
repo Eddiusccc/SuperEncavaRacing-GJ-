@@ -34,10 +34,20 @@ public class LeaderboardService : MonoBehaviour
     public static LeaderboardService Instance { get; private set; }
 
     [SerializeField] string prefsKey = "SuperBusRacing_Leaderboard_v1";
-    [SerializeField, Range(1, 50)] int maxEntries = 10;
+    [SerializeField, Range(1, 50)] int maxEntries = 3;
 
     readonly List<LeaderboardEntry> entries = new();
+    string lastNewHighScoreEntryId;
     public IReadOnlyList<LeaderboardEntry> Entries => entries;
+
+    string GetPrefsKey()
+    {
+#if UNITY_EDITOR
+        return "Editor_" + prefsKey;
+#else
+        return prefsKey;
+#endif
+    }
 
     void Awake()
     {
@@ -56,6 +66,7 @@ public class LeaderboardService : MonoBehaviour
         if (r == null) return;
 
         bool isNewHighScore = entries.Count == 0 || r.FinalScore > entries[0].score;
+        lastNewHighScoreEntryId = isNewHighScore ? r.EntryId : null;
         Submit(new LeaderboardEntry
         {
             id = r.EntryId,
@@ -100,10 +111,16 @@ public class LeaderboardService : MonoBehaviour
         return -1;
     }
 
+    public bool IsNewRecord(string entryId)
+    {
+        return !string.IsNullOrEmpty(entryId) && entryId == lastNewHighScoreEntryId;
+    }
+
     public void Clear()
     {
         entries.Clear();
-        PlayerPrefs.DeleteKey(prefsKey);
+        lastNewHighScoreEntryId = null;
+        PlayerPrefs.DeleteKey(GetPrefsKey());
         PlayerPrefs.Save();
     }
 
@@ -115,9 +132,10 @@ public class LeaderboardService : MonoBehaviour
 
     void Load()
     {
-        if (!PlayerPrefs.HasKey(prefsKey)) return;
+        string key = GetPrefsKey();
+        if (!PlayerPrefs.HasKey(key)) return;
 
-        var data = JsonUtility.FromJson<LeaderboardData>(PlayerPrefs.GetString(prefsKey));
+        var data = JsonUtility.FromJson<LeaderboardData>(PlayerPrefs.GetString(key));
         entries.Clear();
         if (data != null && data.entries != null) entries.AddRange(data.entries);
 
@@ -127,7 +145,7 @@ public class LeaderboardService : MonoBehaviour
 
     void Save()
     {
-        PlayerPrefs.SetString(prefsKey, JsonUtility.ToJson(new LeaderboardData {entries = entries}));
+        PlayerPrefs.SetString(GetPrefsKey(), JsonUtility.ToJson(new LeaderboardData {entries = entries}));
         PlayerPrefs.Save();
     }
 
