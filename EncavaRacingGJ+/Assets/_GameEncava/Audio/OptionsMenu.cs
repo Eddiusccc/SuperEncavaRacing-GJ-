@@ -1,9 +1,20 @@
+using Framework.Input;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using TMPro;
 
 public class OptionsMenu : MonoBehaviour
 {
+    static OptionsMenu activeInstance;
+
+    /// <summary>Indica si el panel de ajustes está abierto actualmente.</summary>
+    public static bool IsOpen => activeInstance != null && activeInstance.gameObject.activeInHierarchy;
+
+    [Header("Input")]
+    [SerializeField] InputReader input;
+
     [Header("Sliders")]
     public Slider masterSlider;
     public Slider musicSlider;
@@ -17,6 +28,58 @@ public class OptionsMenu : MonoBehaviour
     public TMP_Text sfxText;
     public TMP_Text ambientText;
     public TMP_Text uiText;
+
+    bool hasGameFlow;
+
+    private void Awake()
+    {
+        if (input == null)
+        {
+            var readers = Resources.FindObjectsOfTypeAll<InputReader>();
+            if (readers != null && readers.Length > 0)
+                input = readers[0];
+        }
+
+        hasGameFlow = FindFirstObjectByType<GameFlow>() != null;
+    }
+
+    private void OnEnable()
+    {
+        activeInstance = this;
+
+        // Bloquear controles del personaje mientras el panel de settings esté abierto
+        input?.DisableGameplay();
+
+        if (masterSlider != null && EventSystem.current != null)
+            EventSystem.current.SetSelectedGameObject(masterSlider.gameObject);
+    }
+
+    private void OnDisable()
+    {
+        if (activeInstance == this)
+            activeInstance = null;
+    }
+
+    private void Update()
+    {
+        // Respaldo si OptionsMenu se usa en una escena sin GameFlow
+        if (!hasGameFlow && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            Close();
+    }
+
+    /// <summary>Cierra el panel de ajustes (misma acción que el botón Quit).</summary>
+    public void Close()
+    {
+        gameObject.SetActive(false);
+    }
+
+    /// <summary>Cierra el panel de ajustes activo si está abierto. Devuelve true si lo cerró.</summary>
+    public static bool TryCloseActive()
+    {
+        if (!IsOpen) return false;
+        activeInstance.Close();
+        return true;
+    }
 
     private void Start()
     {

@@ -154,6 +154,8 @@ public class GameFlow : MonoBehaviour
 
     void OnPauseInput()
     {
+        if (OptionsMenu.TryCloseActive()) return;
+
         if (currentState == GameState.Playing) RequestPause();
         else if (currentState == GameState.Paused) RequestResume();
     }

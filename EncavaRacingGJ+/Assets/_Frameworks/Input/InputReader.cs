@@ -83,6 +83,10 @@ namespace Framework.Input
             controls.Gameplay.Disable();
             Move = Vector2.zero;
             Look = Vector2.zero;
+            JumpHeld = false;
+            CrouchHeld = false;
+            IsAccelerating = false;
+            IsBraking = false;
             EventBus.Publish(new GameplayInputChanged(false));
         }
 
