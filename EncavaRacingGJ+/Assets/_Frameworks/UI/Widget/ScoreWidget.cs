@@ -9,7 +9,7 @@ namespace Framework.UI
         [SerializeField] TMP_Text label;
         protected override void OnEvent(ScoreChanged evt)
         {
-            label.text = $"Puntos: {evt.Score}";
+            label.text = $"{evt.Score}";
         }
     }
 }

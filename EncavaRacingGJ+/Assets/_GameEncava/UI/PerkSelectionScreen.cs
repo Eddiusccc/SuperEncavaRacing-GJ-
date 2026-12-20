@@ -59,6 +59,7 @@ public class PerkSeleccionScreen : UIScreen
         if (index >= currentChoices.Length) return;
 
         selectedIndex = index;
+        AudioManager.Instance?.PlayPerkSelection();
         UpdateButtonHighlights();
         UpdateConfirmButton();
     }

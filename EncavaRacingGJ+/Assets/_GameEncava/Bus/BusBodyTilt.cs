@@ -18,6 +18,10 @@ public class BusBodyTilt : MonoBehaviour
     [Tooltip("Velocidad de suavizado con la que el chasis se adapta a la pendiente del terreno. A mayor valor, más rápida la respuesta.")]
     [SerializeField] float terrainSmoothing = 8f;
 
+    [Tooltip("Añade el cabeceo del terreno al chasis visual. Déjalo desactivado si BusMotor ya inclina el Rigidbody con la pendiente, " +
+             "porque de lo contrario el cabeceo se aplicaría dos veces.")]
+    [SerializeField] bool addTerrainPitch = false;
+
     Quaternion baseRotation;
     float terrainPitch;
 
@@ -32,8 +36,9 @@ public class BusBodyTilt : MonoBehaviour
         float roll = Mathf.Clamp(bus.BodyRoll, -maxDynamicAngle, maxDynamicAngle);
         float dynamicPitch = Mathf.Clamp(bus.BodyPitch, -maxDynamicAngle, maxDynamicAngle);
 
-        // Si está en el suelo sigue la pendiente del terreno; en el aire vuelve suavemente al nivel horizontal
-        float target = bus.IsGrounded
+        // BusMotor ya rota el Rigidbody para seguir la pendiente, así que por defecto
+        // el chasis visual NO vuelve a aplicar ese cabeceo (se duplicaría).
+        float target = addTerrainPitch && bus.IsGrounded
             ? Mathf.Clamp(bus.GroundPitch, -maxTerrainPitch, maxTerrainPitch)
             : 0f;
         terrainPitch = Mathf.Lerp(terrainPitch, target, 1f - Mathf.Exp(-terrainSmoothing * Time.deltaTime));

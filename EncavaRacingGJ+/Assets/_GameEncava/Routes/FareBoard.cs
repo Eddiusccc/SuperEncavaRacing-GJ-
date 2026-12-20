@@ -53,6 +53,8 @@ public class FareBoard : MonoBehaviour
 
     void OnArrived(BusArrivedAtStop e)
     {
+        Vector3 audioPosition = bus != null ? bus.transform.position : transform.position;
+
         // 1) BAJADA: Pasajeros que llegaron a su destino en esta parada
         for (int i = onboard.Count - 1; i >= 0; i--)
         {
@@ -68,10 +70,12 @@ public class FareBoard : MonoBehaviour
 
             onboard.RemoveAt(i);
             EventBus.Publish(new FareDelivered(f.Origin, f.Destination, f.Passengers, reward, bonus, ratio));
+            AudioManager.Instance?.PlayPassengersDropoffAt(audioPosition);
         }
 
         // 2) SUBIDA: Pasajeros que están esperando en esta parada de entrada
         int free = Capacity - Count(onboard);
+        bool passengersBoarded = false;
         for (int i = 0; i < waiting.Count; i++)
         {
             Fare f = waiting[i];
@@ -81,7 +85,11 @@ public class FareBoard : MonoBehaviour
             onboard.Add(f);
             waiting.RemoveAt(i--);
             free -= f.Passengers;
+            passengersBoarded = true;
         }
+
+        if (passengersBoarded)
+            AudioManager.Instance?.PlayPassengersBoardingAt(audioPosition);
 
         Publish();
     }

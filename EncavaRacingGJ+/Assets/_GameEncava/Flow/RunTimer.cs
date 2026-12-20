@@ -9,7 +9,7 @@ public class RunTimer : MonoBehaviour
     [Tooltip("Tiempo extra que se otorga de inmediato al aplicar un perk de bonus de tiempo.")]
     [SerializeField] float bonusTimePerPerk = 4f;
 
-    float remaining;
+    [SerializeField] float remaining;
     bool running;
 
     void Awake()

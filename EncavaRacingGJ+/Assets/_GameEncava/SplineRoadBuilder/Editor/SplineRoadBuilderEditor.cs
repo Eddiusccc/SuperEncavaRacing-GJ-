@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
@@ -8,6 +9,7 @@ using UnityEngine;
 [CustomEditor(typeof(SplineRoadBuilder))]
 public class SplineRoadBuilderEditor : Editor
 {
+    
     public override void OnInspectorGUI()
     {
         DrawDefaultInspector();
@@ -41,6 +43,7 @@ public class SplineRoadBuilderEditor : Editor
             MessageType.Info);
 
         DrawRailingRange(builder);
+        DrawSeamTools(builder);
     }
 
     /// <summary>
@@ -87,5 +90,173 @@ public class SplineRoadBuilderEditor : Editor
             "Mueve los dos tiradores para que la barandilla cubra solo el tramo del puente.\n" +
             "0 = inicio del spline, 1 = final. Si quieres la barandilla en todo el spline, deja el rango completo.",
             MessageType.None);
+    }
+
+    void DrawSeamTools(SplineRoadBuilder builder)
+    {
+        serializedObject.Update();
+
+        var neighborProp = serializedObject.FindProperty("neighbor");
+        var myStartProp = serializedObject.FindProperty("matchMyStart");
+        var otherStartProp = serializedObject.FindProperty("matchNeighborStart");
+
+        if (neighborProp == null || myStartProp == null || otherStartProp == null) return;
+
+        var neighbor = neighborProp.objectReferenceValue as SplineRoadBuilder;
+        if (neighbor == null)
+        {
+            EditorGUILayout.HelpBox(
+                "Asigna el SplineRoadBuilder vecino en 'Empalme (editor)' para comparar o empalmar.",
+                MessageType.None);
+            return;
+        }
+
+        EditorGUILayout.Space(6f);
+
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            if (GUILayout.Button("Check Seam", GUILayout.Height(28f)))
+            {
+                CheckSeam(builder, neighbor, myStartProp.boolValue, otherStartProp.boolValue);
+            }
+
+            if (GUILayout.Button("Match Endpoint", GUILayout.Height(28f)))
+            {
+                bool copy = EditorUtility.DisplayDialog(
+                    "Match Endpoint",
+                    "¿Copiar también ancho, bordillo, puente y peralte del vecino?",
+                    "Sí, copiar todo",
+                    "No, solo posición");
+
+                var undoObjects = new List<Object> { builder, neighbor };
+                if (builder.SplineContainer != null) undoObjects.Add(builder.SplineContainer);
+                if (neighbor.SplineContainer != null) undoObjects.Add(neighbor.SplineContainer);
+
+                Undo.RegisterCompleteObjectUndo(undoObjects.ToArray(), "Match Endpoint");
+
+                if (copy) builder.CopySurfaceSettingsFrom(neighbor);
+
+                if (builder.MatchEndpointTo(neighbor, myStartProp.boolValue, otherStartProp.boolValue))
+                {
+                    builder.Bake();
+                    neighbor.Bake();
+
+                    EditorUtility.SetDirty(builder);
+                    EditorUtility.SetDirty(neighbor);
+                    if (builder.SplineContainer != null) EditorUtility.SetDirty(builder.SplineContainer);
+                    if (neighbor.SplineContainer != null) EditorUtility.SetDirty(neighbor.SplineContainer);
+                }
+            }
+        }
+
+        EditorGUILayout.HelpBox(
+            "Check Seam compara posición, Y, tangente, up, anchos, bordillo, puente y bank fade.\n" +
+            "Match Endpoint pega este extremo al del vecino y re-bakea los dos.",
+            MessageType.None);
+    }
+
+    static bool Report(string label, float value, float tolerance, string unit)
+    {
+        bool ok = value <= tolerance;
+        string line = $"{label}: {value:F3} {unit} (tolerancia {tolerance})";
+
+        if (ok) Debug.Log("OK  " + line);
+        else    Debug.LogWarning("DIF " + line);
+
+        return ok;
+    }
+    static void CheckSeam(SplineRoadBuilder a, SplineRoadBuilder b, bool aStart, bool bStart)
+    {
+        if (a.SplineContainer == null || b.SplineContainer == null ||
+            a.SplineIndex < 0 || a.SplineIndex >= a.SplineContainer.Splines.Count ||
+            b.SplineIndex < 0 || b.SplineIndex >= b.SplineContainer.Splines.Count)
+        {
+            Debug.LogWarning("Check Seam: algún builder no tiene SplineContainer o el spline no es válido.");
+            return;
+        }
+
+        var splineA = a.SplineContainer.Splines[a.SplineIndex];
+        var splineB = b.SplineContainer.Splines[b.SplineIndex];
+
+        if (splineA.Closed || splineB.Closed)
+        {
+            Debug.LogWarning(
+                "Check Seam: uno de los splines está cerrado (Closed). " +
+                "Un spline cerrado no tiene extremos (t = 0 y t = 1 son el mismo knot); " +
+                "ábrelo antes de comprobar el empalme.");
+            return;
+        }
+
+        var ea = a.GetEndInfo(aStart);
+        var eb = b.GetEndInfo(bStart);
+
+        if (ea.tangent.sqrMagnitude < 0.0001f || eb.tangent.sqrMagnitude < 0.0001f)
+        {
+            Debug.LogWarning("Check Seam: algún builder no tiene SplineContainer o el spline no es válido.");
+            return;
+        }
+
+        // Mismo extremo (inicio-inicio o final-final): las dos vías avanzan en
+        // sentidos opuestos, así que la tangente debe estar a 180°, no a 0°.
+        bool sameEnd = aStart == bStart;
+        float expectedTangent = sameEnd ? 180f : 0f;
+
+        Debug.Log(
+            $"Check Seam: mi {(aStart ? "inicio" : "final")} con su {(bStart ? "inicio" : "final")} " +
+            $"-> tangente esperada {expectedTangent:F0}°.");
+
+        bool ok = true;
+
+        ok &= Report("Distancia entre extremos", Vector3.Distance(ea.position, eb.position), 0.01f, "m");
+        ok &= Report("Diferencia en Y", Mathf.Abs(ea.position.y - eb.position.y), 0.01f, "m");
+
+        float tangentRaw = Vector3.Angle(ea.tangent, eb.tangent);
+        float tangentDiff = Mathf.Abs(tangentRaw - expectedTangent);
+        ok &= Report(
+            $"Ángulo de tangente (crudo {tangentRaw:F1}°, esperado {expectedTangent:F0}°)",
+            tangentDiff, 1f, "°");
+
+        ok &= Report("Ángulo de up", Vector3.Angle(ea.up, eb.up), 1f, "°");
+
+        // Bordes: al empalmar el mismo extremo el sentido de avance se invierte,
+        // así que el borde izquierdo de una vía coincide con el derecho de la otra.
+        Vector3 bLeft  = sameEnd ? eb.rightEdge : eb.leftEdge;
+        Vector3 bRight = sameEnd ? eb.leftEdge  : eb.rightEdge;
+
+        ok &= Report("Borde izquierdo", Vector3.Distance(ea.leftEdge, bLeft), 0.02f, "m");
+        ok &= Report("Borde derecho", Vector3.Distance(ea.rightEdge, bRight), 0.02f, "m");
+
+        ok &= Report("Road Width", Mathf.Abs(ea.roadWidth - eb.roadWidth), 0.001f, "m");
+        ok &= Report("Curb Width", Mathf.Abs(ea.curbWidth - eb.curbWidth), 0.001f, "m");
+        ok &= Report("Curb Height", Mathf.Abs(ea.curbHeight - eb.curbHeight), 0.001f, "m");
+        ok &= Report("Bridge Depth", Mathf.Abs(ea.bridgeDepth - eb.bridgeDepth), 0.001f, "m");
+    
+        if (ea.bridge != eb.bridge)
+        {
+            Debug.LogWarning($"DIF Generate Bridge: {ea.bridge} vs {eb.bridge}");
+            ok = false;
+        }
+
+        if (!ea.bankFade || !eb.bankFade)
+        {
+            string extra = sameEnd
+                ? " Además, al empalmar el mismo extremo el peralte de una vía se refleja en la otra."
+                : "";
+            Debug.LogWarning(
+                "DIF Bank Fade: activalo en los dos extremos o el peralte no casará " +
+                "(la inclinación del asfalto no será 0 en el empalme)." + extra);
+            ok = false;
+        }
+
+        if (Mathf.Abs(ea.bankFactor - eb.bankFactor) > 0.001f)
+        {
+            Debug.LogWarning(
+                $"DIF Bank Factor: {ea.bankFactor:F3} vs {eb.bankFactor:F3} " +
+                "(con Bank Fade activo solo afecta al centro del tramo)");
+        }
+
+        Debug.Log(ok 
+        ? "<b>Seam OK</b>: los dos extremos coinciden."
+        : "<b>Seam con diferencias</b>: revisa las lineas DIF");
     }
 }

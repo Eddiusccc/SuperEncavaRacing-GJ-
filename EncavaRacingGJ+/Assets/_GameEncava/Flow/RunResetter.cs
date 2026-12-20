@@ -8,6 +8,7 @@ public class RunResetter : MonoBehaviour
     [SerializeField] CityRouteManager cityRouteManager;
     [SerializeField] RoadStreamer roadStreamer;
     [SerializeField] PerkService perkService;
+    [SerializeField] SplineSpawnSelector splineSpawner;
     [SerializeField] Vector3 startPosition = Vector3.zero;
 
     void Awake()
@@ -17,6 +18,7 @@ public class RunResetter : MonoBehaviour
         if (cityRouteManager == null) cityRouteManager = FindFirstObjectByType<CityRouteManager>();
         if (roadStreamer == null) roadStreamer = FindFirstObjectByType<RoadStreamer>();
         if (perkService == null) perkService = FindFirstObjectByType<PerkService>();
+        if (splineSpawner == null) splineSpawner = FindFirstObjectByType<SplineSpawnSelector>();
     }
 
     void OnEnable()  => EventBus.Subscribe<GameStateChanged>(OnStateChanged);
@@ -37,19 +39,28 @@ public class RunResetter : MonoBehaviour
     {
         if (bus != null)
         {
+            Vector3 spawnPos = startPosition;
+            Quaternion spawnRot = Quaternion.identity;
+            if (splineSpawner != null && splineSpawner.TryGetRandomSpawnPose(out Vector3 splinePos, out Quaternion splineRot))
+            {
+                spawnPos = splinePos;
+                spawnRot = splineRot;
+            }
+
             var rb = bus.GetComponent<Rigidbody>();
             if (rb != null)
             {
                 rb.linearVelocity = Vector3.zero;
                 rb.angularVelocity = Vector3.zero;
-                rb.position = startPosition;
-                rb.rotation = Quaternion.identity;
+                rb.position = spawnPos;
+                rb.rotation = spawnRot;
             }
             else
             {
-                bus.transform.position = startPosition;
-                bus.transform.rotation = Quaternion.identity;
+                bus.transform.position = spawnPos;
+                bus.transform.rotation = spawnRot;
             }
+            Physics.SyncTransforms();
             // Limpiar estado interno del bus
             bus.ResetRuntimeState();
         }

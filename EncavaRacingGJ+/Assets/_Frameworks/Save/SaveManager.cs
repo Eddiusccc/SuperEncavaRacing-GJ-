@@ -36,6 +36,15 @@ namespace Framework.Save
         [Tooltip("Prefijo utilizado para generar la clave de guardado en PlayerPrefs.")]
         [SerializeField] string saveKeyPrefix = "SuperBusRacing_SaveSlot_";
 
+        string GetSaveKey(int slot)
+        {
+#if UNITY_EDITOR
+            return "Editor_" + saveKeyPrefix + slot;
+#else
+            return saveKeyPrefix + slot;
+#endif
+        }
+
         void Awake()
         {
             if (Instance == null)
@@ -64,7 +73,7 @@ namespace Framework.Save
             }
 
             string json = JsonUtility.ToJson(container);
-            PlayerPrefs.SetString(saveKeyPrefix + slot, json);
+            PlayerPrefs.SetString(GetSaveKey(slot), json);
             PlayerPrefs.Save();
 
             EventBus.Publish(new GameSaved(slot));
@@ -77,7 +86,7 @@ namespace Framework.Save
         /// <returns><c>true</c> si la carga fue exitosa; en caso contrario, <c>false</c>.</returns>
         public bool Load(int slot = 0)
         {
-            string key = saveKeyPrefix + slot;
+            string key = GetSaveKey(slot);
             if (!PlayerPrefs.HasKey(key)) return false;
 
             string json = PlayerPrefs.GetString(key);
@@ -112,7 +121,7 @@ namespace Framework.Save
         /// <param name="slot">Número de ranura de guardado a eliminar (por defecto 0).</param>
         public void ClearSave(int slot = 0)
         {
-            PlayerPrefs.DeleteKey(saveKeyPrefix + slot);
+            PlayerPrefs.DeleteKey(GetSaveKey(slot));
             PlayerPrefs.Save();
 
             // Resetear estado en memoria de todos los saveables para que no persistan valores previos

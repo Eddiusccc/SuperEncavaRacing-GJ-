@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.Splines;
 
 /// <summary>
@@ -50,6 +51,11 @@ public class SplineRoadBuilder : MonoBehaviour
     [SerializeField] float roadUvTileSize = 8f;
     [Tooltip("Material del asfalto (URP/Lit).")]
     [SerializeField] Material roadMaterial;
+    [Header("Peralte (banking)")]
+    [Tooltip("Anula el peralte en los extremos para que los empalmes casen.")]
+    [SerializeField] bool bankFadeAtEnds = true;
+    [Tooltip("Metros desde cada extremo donde el peralte baja a 0.")]
+    [SerializeField] float bankFadeDistance = 40f;
 
     [Header("Puente / Estructura")]
     [Tooltip("Activa la losa de puente: laterales y fondo hacia abajo.")]
@@ -115,9 +121,26 @@ public class SplineRoadBuilder : MonoBehaviour
     [Tooltip("Genera o actualiza un MeshCollider usando la malla horneada.")]
     [SerializeField] bool generateCollider = true;
 
+    [Header("Empalme (editor)")]
+    [Tooltip("Otro SplineRoadBuilder con el que se une este extremo.")]
+    [SerializeField] SplineRoadBuilder neighbor;
+    [Tooltip("Empalmar por el inicio de este spline (si no, por el final).")]
+    [SerializeField] bool matchMyStart = false;
+    [Tooltip("Empalmar con el inicio del vecino (si no, con su final)")]
+    [SerializeField] bool matchNeighborStart = true;
+
     MeshFilter meshFilter;
     MeshRenderer meshRenderer;
     Mesh roadMesh;
+
+    /// <summary>
+    /// Acceso de solo lectura al contenedor. Lo usan las herramientas de editor
+    /// (Undo, Seam Checker, Match Endpoint) y el futuro SplineJunction.
+    /// </summary>
+    public SplineContainer SplineContainer => splineContainer;
+
+    /// <summary>Índice del spline usado dentro del contenedor.</summary>
+    public int SplineIndex => splineIndex;
 
     // Datos por muestra del spline.
     struct Sample
@@ -134,6 +157,27 @@ public class SplineRoadBuilder : MonoBehaviour
         public Vector3 rightBottom; // Fondo de la estructura derecha.
         public float distance;
         public float t;
+    }
+
+    /// <summary>
+    ///  Datos de un extremo del spline, en espacio de mundo
+    /// </summary>
+    public struct EndInfo
+    {
+        public Vector3 position;    // centro del asfalto
+        public Vector3 tangent;     // direccion de avance
+        public Vector3 up;
+        public Vector3 right;
+        public Vector3 leftEdge;    // borde izquierdo del asfalto
+        public Vector3 rightEdge;   // borde derecho del asfalto
+        public float roadWidth;
+        public float curbWidth;
+        public float curbHeight;
+        public float bridgeDepth;
+        public bool bridge;
+        public float bankFactor;
+        public bool bankFade;
+        public float bankFadeDistance;
     }
 
     void Reset()
@@ -225,6 +269,7 @@ public class SplineRoadBuilder : MonoBehaviour
         bridgeDepth = Mathf.Max(curbHeight, bridgeDepth);
         roadUvTileSize = Mathf.Max(0.25f, roadUvTileSize);
         structureUvTileSize = Mathf.Max(0.25f, structureUvTileSize);
+        bankFadeDistance = Mathf.Max(0f, bankFadeDistance);
         railingHeight = Mathf.Max(0.1f, railingHeight);
         railingPostSpacing = Mathf.Max(0.5f, railingPostSpacing);
         railingPostThickness = Mathf.Max(0.01f, railingPostThickness);
@@ -244,6 +289,9 @@ public class SplineRoadBuilder : MonoBehaviour
 
         float length = splineContainer.CalculateLength(splineIndex);
         if (length <= 0f) return;
+
+        if (bankFadeAtEnds && bankFadeDistance > length * 0.5f)
+            Debug.LogWarning("SplineRoadBuilder: Bank Fade Distance cubre más de la mitad del spline; el peralte quedará casi anulado.", this);
 
         int sampleCount = Mathf.Clamp(Mathf.CeilToInt(length / sampleStep) + 1, 2, 8192);
 
@@ -269,6 +317,14 @@ public class SplineRoadBuilder : MonoBehaviour
             // Banking.
             float curvature = (i == 0) ? 0f : Vector3.Angle(prevTangent, tangent) / stepDist;
             float bank = curvature * bankFactor;
+
+            if (bankFadeAtEnds && bankFadeDistance > 0.01f)
+            {
+                float edge = Mathf.Min(distance, length - distance);
+                float fadeT = Mathf.Clamp01(edge / bankFadeDistance);
+                fadeT = fadeT * fadeT * (3f - 2f * fadeT); // smoothstep
+                bank *= fadeT;
+            }
             Vector3 rolledUp = (Quaternion.AngleAxis(bank, tangent) * up).normalized;
             Vector3 right = Vector3.Cross(tangent, rolledUp).normalized;
             if (right.sqrMagnitude < 0.0001f) right = Vector3.right;
@@ -388,7 +444,18 @@ public class SplineRoadBuilder : MonoBehaviour
 
         // 7) Construir el Mesh.
         if (roadMesh == null) roadMesh = new Mesh();
+
         roadMesh.Clear();
+
+        // MUY IMPORTANTE en splines largos:
+        // por defecto una Mesh usa índices de 16 bits (máximo 65.535 vértices).
+        // Una vía de 2.750 m con barandillas en todo el recorrido supera ese
+        // límite con facilidad. Al desbordarse, los índices dan la vuelta y los
+        // triángulos se conectan a vértices del principio: la textura del asfalto
+        // se rompe y las barandillas salen como púas. Con UInt32 el límite pasa
+        // a 4.294.967.295 vértices.
+        roadMesh.indexFormat = IndexFormat.UInt32;
+
         roadMesh.subMeshCount = 4;
         roadMesh.SetVertices(vertices);
         roadMesh.SetNormals(normals);
@@ -425,7 +492,8 @@ public class SplineRoadBuilder : MonoBehaviour
             col.sharedMesh = roadMesh;
         }
 
-        Debug.Log($"SplineRoadBuilder: generado ({sampleCount} muestras, {length:F1} m, puente={generateBridge}, barandillas={generateRailings}).", this);
+        Debug.Log($"SplineRoadBuilder: generado ({sampleCount} muestras, {length:F1} m, " +
+                  $"{vertices.Count} vértices, puente={generateBridge}, barandillas={generateRailings}).", this);
     }
 
     /// <summary>
@@ -882,5 +950,154 @@ public class SplineRoadBuilder : MonoBehaviour
         float length = GetLength();
         float t = length > 0f ? Mathf.Clamp01(distance / length) : 0f;
         return ((Vector3)splineContainer.EvaluateTangent(splineIndex, t)).normalized;
+    }
+
+    /// <summary>
+    /// Foto completa de un extremo del spline
+    /// </summary>
+    /// <param name="atStart"></param>
+    /// <returns></returns>
+    public EndInfo GetEndInfo(bool atStart)
+    {
+        var info = new EndInfo
+        {
+            roadWidth = roadWidth,
+            curbWidth = curbWidth,
+            curbHeight = curbHeight,
+            bridgeDepth = bridgeDepth,
+            bridge = generateBridge,
+            bankFactor = bankFactor,
+            bankFade = bankFadeAtEnds,
+            bankFadeDistance = bankFadeDistance
+        };
+
+        if (splineContainer == null) return info;
+        if (splineIndex < 0 || splineIndex >= splineContainer.Splines.Count) return info;
+
+        float t = atStart ? 0f : 1f;
+
+        Vector3 pos = splineContainer.EvaluatePosition(splineIndex, t);
+        Vector3 tangent = ((Vector3)splineContainer.EvaluateTangent(splineIndex, t)).normalized;
+        Vector3 up = ((Vector3)splineContainer.EvaluateUpVector(splineIndex, t)).normalized;
+
+        Vector3 right = Vector3.Cross(tangent, up).normalized;
+        if (right.sqrMagnitude < 0.0001f) right = Vector3.right;
+
+        float halfWidth = roadWidth * 0.5f;
+
+        info.position = pos;
+        info.tangent = tangent;
+        info.up = up;
+        info.right = right;
+        info.leftEdge = pos - right * halfWidth;
+        info.rightEdge = pos + right * halfWidth;
+
+        return info;
+    }
+
+    /// <summary>
+    /// Pega este extremo al extremo del vecino: posición, tangente y rotación
+    /// </summary>
+    /// <param name="other"></param>
+    /// <param name="myStart"></param>
+    /// <param name="otherStart"></param>
+    /// <returns></returns>
+    public bool MatchEndpointTo(SplineRoadBuilder other, bool myStart, bool otherStart)
+    {
+        if (other == null || splineContainer == null || other.splineContainer == null)
+            return false;
+        
+        if (splineIndex < 0 || splineIndex >= splineContainer.Splines.Count) return false;
+        if (other.splineIndex < 0 || other.splineIndex >= other.splineContainer.Splines.Count) return false;
+
+        Spline mySpline = splineContainer.Splines[splineIndex];
+        Spline otherSpline = other.splineContainer.Splines[other.splineIndex];
+
+        // Un spline cerrado no tiene extremos: t = 0 y t = 1 son el mismo knot.
+        // Empalmar un "extremo" ahí rompe el bucle.
+        if (mySpline.Closed || otherSpline.Closed)
+        {
+            Debug.LogWarning(
+                "Match Endpoint: uno de los splines está cerrado (Closed). " +
+                "Un spline cerrado no tiene extremos; ábrelo antes de empalmar.", this);
+            return false;
+        }
+
+        if (mySpline.Count < 2 || otherSpline.Count < 2) return false;
+
+        EndInfo target = other.GetEndInfo(otherStart);
+        
+        int myKnot = myStart ? 0 : mySpline.Count - 1;
+
+        // Tangentes libres: si el knot está en Mirrored/Continuous/AutoSmooth,
+        // el spline recalcula la dirección y la rotación al asignarlo, y se pierde
+        // la orientación que copiamos del vecino.
+        mySpline.SetTangentMode(myKnot, TangentMode.Broken);
+
+        BezierKnot knot = mySpline[myKnot];
+
+        // 1. Posición: mundo -> local de mi contenedor
+        knot.Position = splineContainer.transform.InverseTransformPoint(target.position);
+
+        // 2. Dirección de avance en mi espacio local.
+        //    - Extremos opuestos (mi final -> su inicio): las dos vías avanzan
+        //      en el mismo sentido, así que copiamos la tangente tal cual.
+        //    - Mismo extremo (inicio -> inicio o final -> final): una de las dos
+        //      vías va en sentido contrario, así que la tangente se invierte.
+        //      Sin esto los dos handles apuntan al mismo lado y la Bézier
+        //      se dobla sobre sí misma (el "bucle" del empalme).
+        Vector3 dir = splineContainer.transform.InverseTransformDirection(target.tangent);
+        if (dir.sqrMagnitude < 0.0001f) return false;
+        dir.Normalize();
+        if (myStart == otherStart) dir = -dir;
+
+        // 3. Longitud de los handles: no conservar la del knot a ciegas.
+        //    Si el tramo vecino es corto, un handle largo coloca el punto de
+        //    control detrás del knot siguiente y la curva se cruza. Lo limitamos
+        //    a la distancia al knot adyacente (así nunca hay bucle).
+        int adjacentKnot = myStart ? 1 : mySpline.Count - 2;
+        float adjacentDistance =
+            ((Vector3)mySpline[adjacentKnot].Position - (Vector3)knot.Position).magnitude;
+        if (adjacentDistance < 0.01f) adjacentDistance = 0.01f;
+
+        float mIn = Mathf.Clamp(((Vector3)knot.TangentIn).magnitude, 0.01f, adjacentDistance);
+        float mOut = Mathf.Clamp(((Vector3)knot.TangentOut).magnitude, 0.01f, adjacentDistance);
+
+        knot.TangentIn = -dir * mIn;
+        knot.TangentOut = dir * mOut;
+
+        // 4. Rotacion: la del vecino, pasada a mi espacio local
+        int otherKnot = otherStart ? 0 : otherSpline.Count - 1;
+
+        Quaternion worldRot = other.splineContainer.transform.rotation * 
+                    (Quaternion)otherSpline[otherKnot].Rotation;
+
+        knot.Rotation = Quaternion.Inverse(splineContainer.transform.rotation) * worldRot;
+    
+        // 5. Guardar
+        mySpline[myKnot] = knot;
+
+        return true;
+    }
+
+    /// <summary>
+    /// Copia ancho, bordillo, puente y peralte del vecino.
+    /// Se usa desde el botón Match Endpoint cuando eliges "copiar todo".
+    /// </summary>
+    /// <param name="other"></param>
+    public void CopySurfaceSettingsFrom(SplineRoadBuilder other)
+    {
+        if (other == null) return;
+        
+        roadWidth = other.roadWidth;
+        curbWidth = other.curbWidth;
+        curbHeight = other.curbHeight;
+        bridgeDepth = other.bridgeDepth;
+        generateBridge = other.generateBridge;
+        bankFactor = other.bankFactor;
+        bankFadeAtEnds = other.bankFadeAtEnds;
+        bankFadeDistance = other.bankFadeDistance;
+        roadUvTileSize = other.roadUvTileSize;
+        structureUvTileSize = other.structureUvTileSize;
     }
 }
